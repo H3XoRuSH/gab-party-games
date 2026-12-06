@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#121110" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>No Touching Lips</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body data-mode="groupStage">
+  <main class="app">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="topbar-nav">
+        <a class="btn-back" href="../index.html" aria-label="Back to Gab Party Games">&larr; Games</a>
+        <button type="button" class="btn-reset" id="btn-reset" aria-label="Reset current stage">
+          Reset
+        </button>
+      </div>
+      <div class="brand">
+        <h1 class="title">No Touching Lips</h1>
+        <p class="subtitle">Say it without closing your lips</p>
+      </div>
+    </header>
+
+    <!-- Dataset Switcher -->
+    <nav class="dataset-switcher" role="tablist" aria-label="Game stage">
+      <button
+        type="button"
+        class="tab-btn active"
+        role="tab"
+        aria-selected="true"
+        data-dataset="groupStage"
+        id="tab-groupStage"
+      >
+        <span class="tab-label">Group Stage</span>
+        <span class="tab-count" id="count-groupStage">150 / 150</span>
+      </button>
+      <button
+        type="button"
+        class="tab-btn"
+        role="tab"
+        aria-selected="false"
+        data-dataset="finals"
+        id="tab-finals"
+      >
+        <span class="tab-label">Finals</span>
+        <span class="tab-count" id="count-finals">80 / 80</span>
+      </button>
+    </nav>
+
+    <!-- Main Card Deck -->
+    <section class="stage-card" aria-live="polite">
+      <div class="progress-track" aria-hidden="true">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+
+      <div class="stage-meta">
+        <span class="stage-badge" id="stage-badge">Group Stage</span>
+        <span class="remaining-text" id="remaining-text">150 left</span>
+      </div>
+
+      <div class="word-viewport" id="word-viewport">
+        <div class="word-display is-idle" id="word-display">
+          Tap Roll to start
+        </div>
+      </div>
+
+      <div class="stage-tools">
+        <button type="button" class="chip-btn" id="btn-hide" aria-pressed="false">
+          <span id="hide-label">Hide</span>
+        </button>
+        <button type="button" class="chip-btn" id="btn-highlight" aria-pressed="false">
+          Mark P &middot; B &middot; M
+        </button>
+      </div>
+    </section>
+
+    <!-- Bottom Thumb-Zone Dock -->
+    <footer class="bottom-dock">
+      <button type="button" class="btn-history" id="btn-history">
+        <span>Already Rolled</span>
+        <span class="history-badge" id="history-count">0</span>
+      </button>
+
+      <button type="button" class="btn-roll" id="btn-roll">
+        Roll Word
+      </button>
+    </footer>
+  </main>
+
+  <!-- Already Rolled Bottom Sheet -->
+  <div class="sheet-backdrop" id="sheet-backdrop" hidden></div>
+  <aside
+    class="history-sheet"
+    id="history-sheet"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="sheet-title"
+    hidden
+  >
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-header">
+      <h2 class="sheet-title" id="sheet-title">Already Rolled</h2>
+      <button type="button" class="sheet-close" id="btn-close-sheet" aria-label="Close history">
+        Done
+      </button>
+    </div>
+    <div class="sheet-body">
+      <p class="history-empty" id="history-empty">No words rolled yet in this stage.</p>
+      <ol class="history-list" id="history-list"></ol>
+    </div>
+  </aside>
+
+  <script src="./words-fallback.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
