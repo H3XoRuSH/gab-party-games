@@ -6,6 +6,7 @@
 
   --lips: #e85d3f;
   --tumpakners: #36b37e;
+  --coffee: #e5a93c;
   --accent-ink: #121110;
 
   --font-sans: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -170,6 +171,115 @@ body {
   transform: translateX(4px);
 }
 
+/* Support Footer */
+.sheet-footer {
+  border-top: 1px solid var(--rule);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.footer-note {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.kofi-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 13px 16px;
+  border: 1px solid var(--rule);
+  background: transparent;
+  color: var(--ink);
+  text-decoration: none;
+  user-select: none;
+  transition: background-color 100ms linear, color 100ms linear, border-color 100ms linear;
+}
+
+.kofi-main,
+.kofi-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.kofi-end {
+  gap: 8px;
+}
+
+.kofi-icon {
+  color: var(--coffee);
+  flex-shrink: 0;
+  transition: color 100ms linear;
+}
+
+.kofi-label {
+  font-size: 0.96rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+.kofi-meta {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  transition: color 100ms linear;
+}
+
+.kofi-arrow {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  line-height: 1;
+  color: var(--ink-muted);
+  transition: transform 120ms ease, color 100ms linear;
+}
+
+.kofi-link:active,
+.kofi-link:focus-visible {
+  background: var(--coffee);
+  border-color: var(--coffee);
+  color: var(--accent-ink);
+  outline: none;
+}
+
+.kofi-link:active .kofi-icon,
+.kofi-link:active .kofi-meta,
+.kofi-link:active .kofi-arrow,
+.kofi-link:focus-visible .kofi-icon,
+.kofi-link:focus-visible .kofi-meta,
+.kofi-link:focus-visible .kofi-arrow {
+  color: var(--accent-ink);
+}
+
+.kofi-link:focus-visible .kofi-arrow {
+  transform: translate(2px, -2px);
+}
+
+@media (min-width: 520px) {
+  .sheet-footer {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .kofi-link {
+    width: auto;
+  }
+}
+
 /* Desktop Grid & Structural Rules */
 @media (min-width: 720px) {
   .sheet {
@@ -207,6 +317,10 @@ body {
   .row-arrow {
     font-size: 1.5rem;
   }
+
+  .sheet-footer {
+    padding: 24px 36px;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -227,16 +341,38 @@ body {
   .game-row:hover .row-arrow {
     transform: translateX(4px);
   }
+
+  .kofi-link:hover {
+    background: var(--coffee);
+    border-color: var(--coffee);
+    color: var(--accent-ink);
+  }
+
+  .kofi-link:hover .kofi-icon,
+  .kofi-link:hover .kofi-meta,
+  .kofi-link:hover .kofi-arrow {
+    color: var(--accent-ink);
+  }
+
+  .kofi-link:hover .kofi-arrow {
+    transform: translate(2px, -2px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .game-row,
-  .row-arrow {
+  .row-arrow,
+  .kofi-link,
+  .kofi-icon,
+  .kofi-meta,
+  .kofi-arrow {
     transition: none;
   }
 
   .game-row:hover .row-arrow,
-  .game-row:focus-visible .row-arrow {
+  .game-row:focus-visible .row-arrow,
+  .kofi-link:hover .kofi-arrow,
+  .kofi-link:focus-visible .kofi-arrow {
     transform: none;
   }
 }
