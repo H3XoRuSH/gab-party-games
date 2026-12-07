@@ -25,6 +25,13 @@ const GAMES: readonly GameEntry[] = [
     shortcut: '2',
     rowClass: 'row-tumpakners',
   },
+  {
+    number: '03',
+    title: 'Pinoy Henyo',
+    to: '/pinoy-henyo',
+    shortcut: '3',
+    rowClass: 'row-henyo',
+  },
 ]
 
 const router = useRouter()
@@ -183,6 +190,10 @@ onUnmounted(() => {
 
 .row-tumpakners {
   --accent: var(--tumpakners);
+}
+
+.row-henyo {
+  --accent: var(--henyo);
 }
 
 .row-num {

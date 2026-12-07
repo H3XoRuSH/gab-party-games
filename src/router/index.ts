@@ -26,10 +26,17 @@ const routes: RouteRecordRaw[] = [
     component: () => import('../views/TumpaknersView.vue'),
     meta: { title: 'Tumpakners' },
   },
+  {
+    path: '/pinoy-henyo',
+    name: 'pinoy-henyo',
+    component: () => import('../views/PinoyHenyoView.vue'),
+    meta: { title: 'Pinoy Henyo' },
+  },
   // Clean redirects for any legacy links containing index.html
   { path: '/index.html', redirect: '/' },
   { path: '/no-touching-lips/index.html', redirect: '/no-touching-lips' },
   { path: '/tumpakners/index.html', redirect: '/tumpakners' },
+  { path: '/pinoy-henyo/index.html', redirect: '/pinoy-henyo' },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
 

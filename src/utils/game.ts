@@ -31,10 +31,10 @@ export function secureRandomInt(max: number): number {
   return Math.floor(Math.random() * max)
 }
 
-export function vibrate(ms: number): void {
+export function vibrate(pattern: number | number[]): void {
   if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
     try {
-      navigator.vibrate(ms)
+      navigator.vibrate(pattern)
     } catch {
       // Ignore on unsupported browsers
     }
