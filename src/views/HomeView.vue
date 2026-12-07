@@ -1,43 +1,126 @@
-:root {
-  --bg: #121110;
-  --ink: #f4efe6;
-  --ink-muted: #8a8278;
-  --rule: #2d2925;
+<script setup lang="ts">
+import { onMounted, onUnmounted } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
 
-  --lips: #e85d3f;
-  --tumpakners: #36b37e;
-  --coffee: #e5a93c;
-  --accent-ink: #121110;
-
-  --font-sans: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+interface GameEntry {
+  readonly number: string
+  readonly title: string
+  readonly to: string
+  readonly shortcut: string
+  readonly rowClass: string
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-  -webkit-tap-highlight-color: transparent;
+const GAMES: readonly GameEntry[] = [
+  {
+    number: '01',
+    title: 'No Touching Lips',
+    to: '/no-touching-lips',
+    shortcut: '1',
+    rowClass: 'row-lips',
+  },
+  {
+    number: '02',
+    title: 'Tumpakners',
+    to: '/tumpakners',
+    shortcut: '2',
+    rowClass: 'row-tumpakners',
+  },
+]
+
+const router = useRouter()
+
+function handleKeydown(event: KeyboardEvent): void {
+  if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
+  const target = event.target as HTMLElement | null
+  if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return
+
+  const match = GAMES.find((game) => game.shortcut === event.key)
+  if (match) {
+    void router.push(match.to)
+  }
 }
 
-html,
-body {
-  margin: 0;
-  min-height: 100%;
-  overscroll-behavior: none;
-}
+onMounted(() => {
+  document.addEventListener('keydown', handleKeydown)
+})
 
-body {
-  font-family: var(--font-sans);
-  background: var(--bg);
-  color: var(--ink);
-  min-height: 100svh;
-  min-height: 100dvh;
-  -webkit-font-smoothing: antialiased;
-  touch-action: manipulation;
-}
+onUnmounted(() => {
+  document.removeEventListener('keydown', handleKeydown)
+})
+</script>
 
+<template>
+  <div class="sheet">
+    <header class="masthead">
+      <h1 class="title">Gab Party Games</h1>
+    </header>
+
+    <main class="catalog" aria-label="Games">
+      <div class="catalog-head" aria-hidden="true">
+        <span>NO.</span>
+        <span>GAME</span>
+        <span></span>
+      </div>
+
+      <nav class="game-list" aria-label="Game list">
+        <RouterLink
+          v-for="game in GAMES"
+          :key="game.to"
+          class="game-row"
+          :class="game.rowClass"
+          :to="game.to"
+        >
+          <span class="row-num">
+            <span class="swatch" aria-hidden="true" />
+            <span>{{ game.number }}</span>
+          </span>
+          <span class="row-title">{{ game.title }}</span>
+          <span class="row-arrow" aria-hidden="true">&rarr;</span>
+        </RouterLink>
+      </nav>
+    </main>
+
+    <footer class="sheet-footer">
+      <p class="footer-note">Enjoying the games?</p>
+      <a
+        class="kofi-link"
+        href="https://ko-fi.com/gabsamonte"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Buy me a coffee on Ko-fi (opens in new tab)"
+      >
+        <span class="kofi-main">
+          <svg
+            class="kofi-icon"
+            viewBox="0 0 24 24"
+            width="17"
+            height="17"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="square"
+            stroke-linejoin="miter"
+            aria-hidden="true"
+          >
+            <path d="M4 5h12v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V5Z" />
+            <path d="M16 7.5h1.75a2.5 2.5 0 0 1 0 5H16" />
+            <path d="M3 20h14" />
+          </svg>
+          <span class="kofi-label">Buy me a coffee</span>
+        </span>
+        <span class="kofi-end">
+          <span class="kofi-meta">Ko-fi</span>
+          <span class="kofi-arrow" aria-hidden="true">&#8599;</span>
+        </span>
+      </a>
+    </footer>
+  </div>
+</template>
+
+<style scoped>
 .sheet {
+  --ink-muted: #8a8278;
+
   width: 100%;
   max-width: 980px;
   min-height: 100svh;
@@ -376,3 +459,4 @@ body {
     transform: none;
   }
 }
+</style>

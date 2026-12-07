@@ -9,95 +9,13 @@
   <title>Gab Party Games</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@500;600&display=swap"
+    rel="stylesheet"
+  />
 </head>
 <body>
-  <div class="sheet">
-    <header class="masthead">
-      <h1 class="title">Gab Party Games</h1>
-    </header>
-
-    <main class="catalog" aria-label="Games">
-      <div class="catalog-head" aria-hidden="true">
-        <span>NO.</span>
-        <span>GAME</span>
-        <span></span>
-      </div>
-
-      <nav class="game-list" aria-label="Game list">
-        <a
-          class="game-row row-lips"
-          href="./no-touching-lips/index.html"
-          data-shortcut="1"
-        >
-          <span class="row-num">
-            <span class="swatch" aria-hidden="true"></span>
-            <span>01</span>
-          </span>
-          <span class="row-title">No Touching Lips</span>
-          <span class="row-arrow" aria-hidden="true">&rarr;</span>
-        </a>
-
-        <a
-          class="game-row row-tumpakners"
-          href="./tumpakners/index.html"
-          data-shortcut="2"
-        >
-          <span class="row-num">
-            <span class="swatch" aria-hidden="true"></span>
-            <span>02</span>
-          </span>
-          <span class="row-title">Tumpakners</span>
-          <span class="row-arrow" aria-hidden="true">&rarr;</span>
-        </a>
-      </nav>
-    </main>
-
-    <footer class="sheet-footer">
-      <p class="footer-note">Enjoying the games?</p>
-      <a
-        class="kofi-link"
-        href="https://ko-fi.com/gabsamonte"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="Buy me a coffee on Ko-fi (opens in new tab)"
-      >
-        <span class="kofi-main">
-          <svg
-            class="kofi-icon"
-            viewBox="0 0 24 24"
-            width="17"
-            height="17"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="square"
-            stroke-linejoin="miter"
-            aria-hidden="true"
-          >
-            <path d="M4 5h12v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V5Z" />
-            <path d="M16 7.5h1.75a2.5 2.5 0 0 1 0 5H16" />
-            <path d="M3 20h14" />
-          </svg>
-          <span class="kofi-label">Buy me a coffee</span>
-        </span>
-        <span class="kofi-end">
-          <span class="kofi-meta">Ko-fi</span>
-          <span class="kofi-arrow" aria-hidden="true">&#8599;</span>
-        </span>
-      </a>
-    </footer>
-  </div>
-
-  <script>
-    document.addEventListener("keydown", (event) => {
-      if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-      const target = document.querySelector(`[data-shortcut="${event.key}"]`);
-      if (target) {
-        window.location.href = target.getAttribute("href");
-      }
-    });
-  </script>
+  <div id="app"></div>
+  <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

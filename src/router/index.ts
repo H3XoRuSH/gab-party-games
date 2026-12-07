@@ -1,0 +1,45 @@
+import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
+import HomeView from '../views/HomeView.vue'
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    title?: string
+  }
+}
+
+const routes: RouteRecordRaw[] = [
+  {
+    path: '/',
+    name: 'home',
+    component: HomeView,
+    meta: { title: 'Gab Party Games' },
+  },
+  {
+    path: '/no-touching-lips',
+    name: 'no-touching-lips',
+    component: () => import('../views/NoTouchingLipsView.vue'),
+    meta: { title: 'No Touching Lips' },
+  },
+  {
+    path: '/tumpakners',
+    name: 'tumpakners',
+    component: () => import('../views/TumpaknersView.vue'),
+    meta: { title: 'Tumpakners' },
+  },
+  // Clean redirects for any legacy links containing index.html
+  { path: '/index.html', redirect: '/' },
+  { path: '/no-touching-lips/index.html', redirect: '/no-touching-lips' },
+  { path: '/tumpakners/index.html', redirect: '/tumpakners' },
+  { path: '/:pathMatch(.*)*', redirect: '/' },
+]
+
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes,
+})
+
+router.afterEach((to) => {
+  document.title = to.meta.title ?? 'Gab Party Games'
+})
+
+export default router
