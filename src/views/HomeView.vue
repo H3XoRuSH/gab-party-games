@@ -81,7 +81,6 @@ onUnmounted(() => {
     </main>
 
     <footer class="sheet-footer">
-      <p class="footer-note">Enjoying the games?</p>
       <a
         class="kofi-link"
         href="https://ko-fi.com/gabsamonte"
@@ -89,29 +88,24 @@ onUnmounted(() => {
         rel="noopener noreferrer"
         aria-label="Buy me a coffee on Ko-fi (opens in new tab)"
       >
-        <span class="kofi-main">
-          <svg
-            class="kofi-icon"
-            viewBox="0 0 24 24"
-            width="17"
-            height="17"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="square"
-            stroke-linejoin="miter"
-            aria-hidden="true"
-          >
-            <path d="M4 5h12v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V5Z" />
-            <path d="M16 7.5h1.75a2.5 2.5 0 0 1 0 5H16" />
-            <path d="M3 20h14" />
-          </svg>
-          <span class="kofi-label">Buy me a coffee</span>
-        </span>
-        <span class="kofi-end">
-          <span class="kofi-meta">Ko-fi</span>
-          <span class="kofi-arrow" aria-hidden="true">&#8599;</span>
-        </span>
+        <svg
+          class="kofi-icon"
+          viewBox="0 0 24 24"
+          width="14"
+          height="14"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="square"
+          stroke-linejoin="miter"
+          aria-hidden="true"
+        >
+          <path d="M4 5h12v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V5Z" />
+          <path d="M16 7.5h1.75a2.5 2.5 0 0 1 0 5H16" />
+          <path d="M3 20h14" />
+        </svg>
+        <span class="kofi-label">Buy me a coffee</span>
+        <span class="kofi-arrow" aria-hidden="true">&#8599;</span>
       </a>
     </footer>
   </div>
@@ -257,110 +251,69 @@ onUnmounted(() => {
 /* Support Footer */
 .sheet-footer {
   border-top: 1px solid var(--rule);
-  padding: 20px;
+  padding: 14px 20px;
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.footer-note {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-muted);
+  align-items: center;
+  justify-content: flex-start;
 }
 
 .kofi-link {
   display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  width: 100%;
-  padding: 13px 16px;
-  border: 1px solid var(--rule);
-  background: transparent;
-  color: var(--ink);
+  gap: 8px;
+  padding: 6px 0;
+  color: var(--ink-muted);
   text-decoration: none;
   user-select: none;
-  transition: background-color 100ms linear, color 100ms linear, border-color 100ms linear;
-}
-
-.kofi-main,
-.kofi-end {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.kofi-end {
-  gap: 8px;
+  transition: color 120ms linear;
 }
 
 .kofi-icon {
   color: var(--coffee);
+  opacity: 0.75;
   flex-shrink: 0;
-  transition: color 100ms linear;
+  transition: color 120ms linear, opacity 120ms linear;
 }
 
 .kofi-label {
-  font-size: 0.96rem;
-  font-weight: 700;
+  font-size: 0.82rem;
+  font-weight: 500;
   line-height: 1;
   letter-spacing: -0.01em;
 }
 
-.kofi-meta {
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-muted);
-  transition: color 100ms linear;
-}
-
 .kofi-arrow {
   font-family: var(--font-mono);
-  font-size: 1rem;
+  font-size: 0.85rem;
   line-height: 1;
-  color: var(--ink-muted);
-  transition: transform 120ms ease, color 100ms linear;
+  opacity: 0.7;
+  transition: transform 120ms ease, color 120ms linear, opacity 120ms linear;
 }
 
 .kofi-link:active,
 .kofi-link:focus-visible {
-  background: var(--coffee);
-  border-color: var(--coffee);
-  color: var(--accent-ink);
+  color: var(--ink);
   outline: none;
 }
 
+.kofi-link:focus-visible {
+  outline: 1px solid var(--coffee);
+  outline-offset: 4px;
+}
+
 .kofi-link:active .kofi-icon,
-.kofi-link:active .kofi-meta,
+.kofi-link:focus-visible .kofi-icon {
+  opacity: 1;
+}
+
 .kofi-link:active .kofi-arrow,
-.kofi-link:focus-visible .kofi-icon,
-.kofi-link:focus-visible .kofi-meta,
 .kofi-link:focus-visible .kofi-arrow {
-  color: var(--accent-ink);
+  color: var(--coffee);
+  opacity: 1;
 }
 
 .kofi-link:focus-visible .kofi-arrow {
   transform: translate(2px, -2px);
-}
-
-@media (min-width: 520px) {
-  .sheet-footer {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .kofi-link {
-    width: auto;
-  }
 }
 
 /* Desktop Grid & Structural Rules */
@@ -402,7 +355,7 @@ onUnmounted(() => {
   }
 
   .sheet-footer {
-    padding: 24px 36px;
+    padding: 16px 36px;
   }
 }
 
@@ -426,18 +379,16 @@ onUnmounted(() => {
   }
 
   .kofi-link:hover {
-    background: var(--coffee);
-    border-color: var(--coffee);
-    color: var(--accent-ink);
+    color: var(--ink);
   }
 
-  .kofi-link:hover .kofi-icon,
-  .kofi-link:hover .kofi-meta,
-  .kofi-link:hover .kofi-arrow {
-    color: var(--accent-ink);
+  .kofi-link:hover .kofi-icon {
+    opacity: 1;
   }
 
   .kofi-link:hover .kofi-arrow {
+    color: var(--coffee);
+    opacity: 1;
     transform: translate(2px, -2px);
   }
 }
@@ -447,7 +398,6 @@ onUnmounted(() => {
   .row-arrow,
   .kofi-link,
   .kofi-icon,
-  .kofi-meta,
   .kofi-arrow {
     transition: none;
   }
