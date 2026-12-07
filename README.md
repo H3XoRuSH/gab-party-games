@@ -9,6 +9,7 @@ Play live at [h3xorush.github.io/gab-party-games](https://h3xorush.github.io/gab
 - **No Touching Lips**: Say a Filipino word out loud without letting your lips touch. Includes Group Stage and Finals decks.
 - **Tumpakners**: Match answers with a partner for a Filipino or Taglish category prompt.
 - **Pinoy Henyo**: Classic *Oo, Hindi, o Pwede* Filipino guessing game with a Halo-Halo word deck, Forehead Mode, and round time tracking.
+- **Sabay Pose**: Roll a Halo-Halo action or character prompt and strike a matching pose together on 3-2-1.
 
 ## Tech Stack
 

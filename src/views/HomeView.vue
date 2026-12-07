@@ -32,6 +32,13 @@ const GAMES: readonly GameEntry[] = [
     shortcut: '3',
     rowClass: 'row-henyo',
   },
+  {
+    number: '04',
+    title: 'Sabay Pose',
+    to: '/sabay-pose',
+    shortcut: '4',
+    rowClass: 'row-sabay-pose',
+  },
 ]
 
 const router = useRouter()
@@ -194,6 +201,10 @@ onUnmounted(() => {
 
 .row-henyo {
   --accent: var(--henyo);
+}
+
+.row-sabay-pose {
+  --accent: var(--sabay-pose);
 }
 
 .row-num {

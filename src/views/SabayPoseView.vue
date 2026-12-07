@@ -1,0 +1,490 @@
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
+import { RouterLink } from 'vue-router'
+import HistorySheet from '../components/HistorySheet.vue'
+import promptsRaw from '../data/sabay-pose/prompts.txt?raw'
+import { parseLineList, reconcileRolledItems, secureRandomInt, vibrate } from '../utils/game'
+
+interface SabayPoseState {
+  rolled: string[]
+  currentPrompt: string | null
+}
+
+const STORAGE_KEY = 'sabay-pose-state-v1'
+const prompts: readonly string[] = parseLineList(promptsRaw)
+
+function loadInitialState(): SabayPoseState {
+  let rolled: string[] = []
+  let currentPrompt: string | null = null
+
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (raw) {
+      const parsed: unknown = JSON.parse(raw)
+      if (parsed && typeof parsed === 'object') {
+        const data = parsed as Record<string, unknown>
+        if (Array.isArray(data.rolled)) {
+          rolled = data.rolled.filter((item): item is string => typeof item === 'string')
+          currentPrompt = typeof data.currentPrompt === 'string' ? data.currentPrompt : null
+        }
+      }
+    }
+  } catch {
+    // Ignore corrupt storage
+  }
+
+  const reconciled = reconcileRolledItems(prompts, rolled, currentPrompt)
+  return {
+    rolled: reconciled.rolled,
+    currentPrompt: reconciled.current,
+  }
+}
+
+const state = reactive<SabayPoseState>(loadInitialState())
+const isHistoryOpen = ref(false)
+const isResetConfirming = ref(false)
+
+let resetConfirmTimer: ReturnType<typeof setTimeout> | null = null
+
+function saveState(): void {
+  try {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        rolled: state.rolled,
+        currentPrompt: state.currentPrompt,
+      }),
+    )
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+const remaining = computed(() => {
+  const rolledSet = new Set(state.rolled)
+  return prompts.filter((item) => !rolledSet.has(item))
+})
+
+const rolledCount = computed(() => state.rolled.length)
+
+const progressPercent = computed(() =>
+  prompts.length > 0 ? (rolledCount.value / prompts.length) * 100 : 0,
+)
+
+const isAllDone = computed(
+  () => !state.currentPrompt && remaining.value.length === 0 && prompts.length > 0,
+)
+
+const rollButtonLabel = computed(() => {
+  if (remaining.value.length === 0) return 'No Poses Left'
+  return rolledCount.value === 0 ? 'Roll First Pose' : 'Roll Next Pose'
+})
+
+const historySheetTitle = computed(() => `Already Rolled (${rolledCount.value})`)
+
+function cancelResetConfirm(): void {
+  if (resetConfirmTimer !== null) {
+    clearTimeout(resetConfirmTimer)
+    resetConfirmTimer = null
+  }
+  isResetConfirming.value = false
+}
+
+function rollPrompt(): void {
+  const pool = remaining.value
+  if (pool.length === 0) return
+
+  cancelResetConfirm()
+  const chosen = pool[secureRandomInt(pool.length)]
+  if (!chosen) return
+
+  state.rolled.push(chosen)
+  state.currentPrompt = chosen
+  vibrate(12)
+  saveState()
+}
+
+function handleResetClick(): void {
+  if (rolledCount.value === 0) return
+
+  if (!isResetConfirming.value) {
+    isResetConfirming.value = true
+    resetConfirmTimer = setTimeout(cancelResetConfirm, 3800)
+    return
+  }
+
+  cancelResetConfirm()
+  state.rolled = []
+  state.currentPrompt = null
+  vibrate(25)
+  saveState()
+}
+
+function handleKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Escape' && isHistoryOpen.value) {
+    isHistoryOpen.value = false
+    return
+  }
+  if (isHistoryOpen.value) return
+  if (event.metaKey || event.ctrlKey || event.altKey) return
+
+  const tag = (event.target as HTMLElement | null)?.tagName
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON' || tag === 'A') return
+
+  if (event.code === 'Space' || event.code === 'Enter') {
+    event.preventDefault()
+    rollPrompt()
+  }
+}
+
+onMounted(() => {
+  saveState()
+  document.addEventListener('keydown', handleKeydown)
+})
+
+onUnmounted(() => {
+  cancelResetConfirm()
+  document.removeEventListener('keydown', handleKeydown)
+})
+</script>
+
+<template>
+  <div class="game-shell">
+    <main class="app">
+      <header class="topbar">
+        <div class="topbar-nav">
+          <RouterLink class="btn-back" to="/" aria-label="Back to Gab Party Games">
+            &larr; Games
+          </RouterLink>
+          <button
+            type="button"
+            class="btn-reset"
+            :class="{ 'is-confirming': isResetConfirming }"
+            :disabled="rolledCount === 0"
+            aria-label="Reset poses"
+            @click="handleResetClick"
+          >
+            {{ isResetConfirming ? 'Confirm?' : 'Reset' }}
+          </button>
+        </div>
+        <h1 class="title">Sabay Pose</h1>
+      </header>
+
+      <section class="stage-card" aria-live="polite">
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" :style="{ width: `${progressPercent}%` }" />
+        </div>
+
+        <div class="stage-meta">
+          <span class="remaining-text">{{ remaining.length }} / {{ prompts.length }} left</span>
+        </div>
+
+        <div class="prompt-viewport">
+          <div
+            v-if="state.currentPrompt"
+            class="prompt-display"
+            :class="{ 'is-long': state.currentPrompt.length >= 18 }"
+          >
+            {{ state.currentPrompt }}
+          </div>
+          <div v-else-if="isAllDone" class="prompt-display is-done">
+            All poses rolled! Tap Reset to play again.
+          </div>
+          <div v-else class="prompt-display is-idle">
+            Tap Roll to start
+          </div>
+        </div>
+      </section>
+
+      <footer class="bottom-dock">
+        <button type="button" class="btn-history" @click="isHistoryOpen = true">
+          <span>Already Rolled</span>
+          <span class="history-badge">{{ rolledCount }}</span>
+        </button>
+
+        <button
+          type="button"
+          class="btn-roll"
+          :disabled="remaining.length === 0"
+          @click="rollPrompt"
+        >
+          {{ rollButtonLabel }}
+        </button>
+      </footer>
+    </main>
+
+    <HistorySheet
+      :open="isHistoryOpen"
+      :title="historySheetTitle"
+      empty-text="No poses rolled yet."
+      :items="state.rolled"
+      layout="list"
+      @close="isHistoryOpen = false"
+    />
+  </div>
+</template>
+
+<style scoped>
+.game-shell {
+  --accent: var(--sabay-pose);
+  --accent-ink: #121110;
+  --accent-tint: #261b33;
+
+  width: 100%;
+  min-height: 100svh;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+}
+
+.app {
+  width: 100%;
+  max-width: 460px;
+  height: 100svh;
+  height: 100dvh;
+  padding:
+    max(14px, env(safe-area-inset-top))
+    16px
+    max(16px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Top Bar */
+.topbar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.topbar-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.btn-back {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 6px 12px;
+  min-height: 36px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  background: var(--surface);
+  user-select: none;
+}
+
+.btn-back:active {
+  color: var(--ink);
+  background: var(--surface-hover);
+}
+
+.title {
+  margin: 0;
+  font-size: 1.55rem;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+.btn-reset {
+  appearance: none;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 6px 14px;
+  min-height: 36px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--surface);
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.btn-reset:active:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.btn-reset.is-confirming {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #ffffff;
+}
+
+.btn-reset:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* Main Prompt Card */
+.stage-card {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: var(--card);
+  color: var(--ink);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 16px;
+  box-shadow: 0 5px 0 var(--shadow-ink);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.progress-track {
+  width: 100%;
+  height: 5px;
+  background: var(--surface);
+  flex-shrink: 0;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  transition: width 0.2s ease;
+}
+
+.stage-meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 14px 18px 0;
+}
+
+.remaining-text {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.prompt-viewport {
+  flex: 1;
+  min-height: 140px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 18px 22px 28px;
+}
+
+.prompt-display {
+  font-size: clamp(2.1rem, 9.2vw, 3.1rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  text-wrap: balance;
+  user-select: none;
+}
+
+.prompt-display.is-long {
+  font-size: clamp(1.65rem, 7vw, 2.35rem);
+}
+
+.prompt-display.is-idle {
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink-muted);
+}
+
+.prompt-display.is-done {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--accent);
+}
+
+/* Bottom Thumb-Zone Dock */
+.bottom-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex-shrink: 0;
+  padding-top: 2px;
+}
+
+.btn-history {
+  appearance: none;
+  width: 100%;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 14px;
+  min-height: 44px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.btn-history:active {
+  background: var(--surface-hover);
+}
+
+.history-badge {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  padding: 2px 9px;
+  border-radius: 6px;
+  background: var(--card);
+  border: 1px solid var(--border-strong);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.btn-roll {
+  appearance: none;
+  width: 100%;
+  border: 1.5px solid var(--shadow-ink);
+  border-radius: 14px;
+  padding: 17px 20px;
+  min-height: 60px;
+  font-size: 1.18rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--accent-ink);
+  background: var(--accent);
+  box-shadow: 0 4px 0 var(--shadow-ink);
+  cursor: pointer;
+  transform: translateY(0);
+}
+
+.btn-roll:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--shadow-ink);
+}
+
+.btn-roll:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: translateY(2px);
+}
+
+@media (max-height: 620px) {
+  .app {
+    gap: 8px;
+  }
+
+  .btn-roll {
+    min-height: 52px;
+    padding: 13px 18px;
+  }
+}
+</style>

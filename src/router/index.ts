@@ -32,11 +32,18 @@ const routes: RouteRecordRaw[] = [
     component: () => import('../views/PinoyHenyoView.vue'),
     meta: { title: 'Pinoy Henyo' },
   },
+  {
+    path: '/sabay-pose',
+    name: 'sabay-pose',
+    component: () => import('../views/SabayPoseView.vue'),
+    meta: { title: 'Sabay Pose' },
+  },
   // Clean redirects for any legacy links containing index.html
   { path: '/index.html', redirect: '/' },
   { path: '/no-touching-lips/index.html', redirect: '/no-touching-lips' },
   { path: '/tumpakners/index.html', redirect: '/tumpakners' },
   { path: '/pinoy-henyo/index.html', redirect: '/pinoy-henyo' },
+  { path: '/sabay-pose/index.html', redirect: '/sabay-pose' },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
 
