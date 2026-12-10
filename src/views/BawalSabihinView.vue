@@ -562,7 +562,6 @@ onUnmounted(() => {
               :aria-expanded="isDecksOpen"
               @click="isDecksOpen = true"
             >
-              <span class="deck-dot" aria-hidden="true" />
               <span>{{ decksButtonLabel }}</span>
             </button>
             <button
@@ -595,7 +594,7 @@ onUnmounted(() => {
             class="deck-tag"
             :class="{ 'is-muted': isCurrentDeckDisabled }"
           >
-            {{ currentCard.deckLabel }}
+            {{ currentCard.deckLabel }}<template v-if="isCurrentDeckDisabled"> (off)</template>
           </span>
           <span v-else class="deck-summary">
             {{ activeDeckSummary }}
@@ -608,10 +607,10 @@ onUnmounted(() => {
             v-if="currentCard && isHidden"
             :key="`hidden-${hideSeq}`"
             class="word-display is-hidden is-hide-flip"
-            aria-label="Card hidden"
           >
+            <span class="sr-only">Card hidden. </span>
             <span aria-hidden="true">&bull;&bull;&bull;&bull;&bull;&bull;</span>
-            <span class="hidden-hint">Tap Show when ready</span>
+            <span class="hidden-hint">Tap Show Card when ready</span>
           </div>
 
           <div
@@ -647,6 +646,10 @@ onUnmounted(() => {
             Tap Roll to start!
           </div>
         </div>
+
+        <p v-if="currentCard && remaining.length === 0" class="deck-exhausted-note" role="status">
+          Last card in active decks — enable more decks or tap Reset.
+        </p>
 
         <!-- Stage Tool -->
         <div class="stage-tools">
@@ -709,7 +712,7 @@ onUnmounted(() => {
           <div>
             <h2 :id="decksTitleId" class="sheet-title">{{ decksButtonLabel }}</h2>
             <p class="sheet-subtitle">
-              {{ activePool.length }} cards active &middot; {{ remaining.length }} left
+              {{ activePool.length }} cards active, {{ remaining.length }} left
             </p>
           </div>
           <button
@@ -830,6 +833,7 @@ onUnmounted(() => {
 
 .topbar-nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -837,8 +841,10 @@ onUnmounted(() => {
 
 .topbar-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  margin-left: auto;
 }
 
 .btn-back {
@@ -847,12 +853,14 @@ onUnmounted(() => {
   text-decoration: none;
   border: 1.5px solid var(--border);
   border-radius: 10px;
-  padding: 8px 14px;
+  padding: 8px 12px;
   min-height: 44px;
   font-size: 0.82rem;
   font-weight: 700;
   color: var(--ink-muted);
   background: var(--surface);
+  white-space: nowrap;
+  flex-shrink: 0;
   user-select: none;
 }
 
@@ -865,15 +873,13 @@ onUnmounted(() => {
   appearance: none;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
   border: 1.5px solid var(--border-strong);
   border-radius: 10px;
   padding: 8px 12px;
   min-height: 44px;
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 0.76rem;
-  font-weight: 600;
+  font-size: 0.82rem;
+  font-weight: 700;
   color: var(--ink);
   background: var(--surface);
   cursor: pointer;
@@ -887,14 +893,6 @@ onUnmounted(() => {
 .btn-decks:active {
   background: var(--surface-hover);
   transform: scale(0.97);
-}
-
-.deck-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 2px;
-  background: var(--accent);
-  flex-shrink: 0;
 }
 
 .brand {
@@ -989,37 +987,18 @@ onUnmounted(() => {
 }
 
 .deck-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: 0.8rem;
+  font-weight: 700;
   color: var(--accent-mark);
-}
-
-.deck-tag::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  border-radius: 2px;
-  background: var(--accent);
-  flex-shrink: 0;
 }
 
 .deck-tag.is-muted {
   color: var(--ink-muted);
 }
 
-.deck-tag.is-muted::before {
-  background: var(--border-strong);
-}
-
 .deck-summary {
   font-family: var(--font-mono);
-  font-size: 0.74rem;
+  font-size: 0.76rem;
   font-weight: 600;
   color: var(--ink-muted);
 }
@@ -1047,7 +1026,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 26px;
+  gap: 20px;
 }
 
 .word-display {
@@ -1112,30 +1091,34 @@ onUnmounted(() => {
 .forbidden-list {
   width: 100%;
   margin: 0;
-  padding: 6px 0 0;
+  padding: 0;
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  border-top: 1.5px solid var(--border);
 }
 
 .forbidden-item {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 10px 8px;
   font-size: clamp(0.95rem, 4vw, 1.08rem);
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.25;
   color: var(--ink);
   user-select: none;
 }
 
+.forbidden-item + .forbidden-item {
+  border-top: 1px solid var(--rule);
+}
+
 .forbidden-mark {
+  width: 14px;
+  text-align: center;
+  flex-shrink: 0;
   font-family: var(--font-mono);
   font-size: 0.92rem;
   font-weight: 700;
@@ -1144,7 +1127,28 @@ onUnmounted(() => {
 }
 
 .forbidden-word {
+  text-align: left;
+}
+
+.deck-exhausted-note {
+  margin: 0 18px 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.35;
   text-align: center;
+  color: var(--accent-mark);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 /* Stage Tool */
@@ -1347,7 +1351,7 @@ onUnmounted(() => {
   margin: 2px 0 0;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 0.74rem;
+  font-size: 0.76rem;
   font-weight: 500;
   color: var(--ink-muted);
 }
@@ -1383,11 +1387,11 @@ onUnmounted(() => {
   appearance: none;
   border: 1.5px solid var(--border);
   border-radius: 8px;
-  padding: 6px 12px;
-  min-height: 36px;
+  padding: 8px 14px;
+  min-height: 44px;
   background: var(--surface);
   color: var(--ink);
-  font-size: 0.76rem;
+  font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;
   transition:
@@ -1408,6 +1412,8 @@ onUnmounted(() => {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   padding-top: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
 }
 
 .deck-list {
@@ -1499,7 +1505,7 @@ onUnmounted(() => {
 .deck-count {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 0.72rem;
+  font-size: 0.76rem;
   font-weight: 600;
   color: var(--ink-muted);
   white-space: nowrap;
@@ -1510,7 +1516,7 @@ onUnmounted(() => {
 }
 
 .deck-desc {
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 500;
   line-height: 1.35;
   color: var(--ink-muted);
@@ -1519,9 +1525,26 @@ onUnmounted(() => {
 .deck-lock-note {
   margin-top: 2px;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--accent-mark);
+}
+
+@media (max-width: 359px) {
+  .topbar-nav,
+  .topbar-actions {
+    gap: 6px;
+  }
+
+  .btn-back,
+  .btn-decks,
+  .topbar-actions .btn-reset {
+    padding: 8px 10px;
+  }
+
+  .topbar-actions .btn-reset {
+    min-width: 84px;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1568,6 +1591,11 @@ onUnmounted(() => {
     transform: none;
     opacity: 0;
     transition: opacity 100ms linear;
+  }
+
+  .decks-sheet::backdrop,
+  .decks-sheet.is-closing::backdrop {
+    transition: none;
   }
 
   .btn-decks,
