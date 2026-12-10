@@ -579,7 +579,7 @@ onUnmounted(() => {
         </div>
         <div class="brand">
           <h1 class="title">Bawal Sabihin</h1>
-          <p class="subtitle">I-describe ang salita nang hindi binabanggit ang 5 bawal</p>
+          <p class="subtitle">I-describe, bawal ang 5 words</p>
         </div>
       </header>
 

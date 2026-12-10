@@ -301,7 +301,7 @@ onUnmounted(() => {
         </div>
         <div class="brand">
           <h1 class="title">No Touching Lips</h1>
-          <p class="subtitle">Say it without closing your lips</p>
+          <p class="subtitle">Sabihin, bawal magdikit ang labi</p>
         </div>
       </header>
 

@@ -194,7 +194,10 @@ onUnmounted(() => {
             {{ isResetConfirming ? 'Confirm?' : 'Reset' }}
           </button>
         </div>
-        <h1 class="title">Sabay Pose</h1>
+        <div class="brand">
+          <h1 class="title">Sabay Pose</h1>
+          <p class="subtitle">Sabay mag-pose, dapat pareho</p>
+        </div>
       </header>
 
       <section class="stage-card" :class="{ 'is-resetting': isResetting }">
@@ -325,6 +328,10 @@ onUnmounted(() => {
   background: var(--surface-hover);
 }
 
+.brand {
+  min-width: 0;
+}
+
 .title {
   margin: 0;
   font-size: 1.55rem;
@@ -332,6 +339,13 @@ onUnmounted(() => {
   line-height: 1.05;
   letter-spacing: -0.03em;
   color: var(--ink);
+}
+
+.subtitle {
+  margin: 3px 0 0;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--ink-muted);
 }
 
 .btn-reset {
