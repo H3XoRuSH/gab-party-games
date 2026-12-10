@@ -1,5 +1,10 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
+import NoTouchingLipsView from '../views/NoTouchingLipsView.vue'
+import TumpaknersView from '../views/TumpaknersView.vue'
+import PinoyHenyoView from '../views/PinoyHenyoView.vue'
+import SabayPoseView from '../views/SabayPoseView.vue'
+import BawalSabihinView from '../views/BawalSabihinView.vue'
 import {
   beginToGameTransition,
   beginToHomeTransition,
@@ -22,31 +27,31 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/no-touching-lips',
     name: 'no-touching-lips',
-    component: () => import('../views/NoTouchingLipsView.vue'),
+    component: NoTouchingLipsView,
     meta: { title: 'No Touching Lips' },
   },
   {
     path: '/tumpakners',
     name: 'tumpakners',
-    component: () => import('../views/TumpaknersView.vue'),
+    component: TumpaknersView,
     meta: { title: 'Tumpakners' },
   },
   {
     path: '/pinoy-henyo',
     name: 'pinoy-henyo',
-    component: () => import('../views/PinoyHenyoView.vue'),
+    component: PinoyHenyoView,
     meta: { title: 'Pinoy Henyo' },
   },
   {
     path: '/sabay-pose',
     name: 'sabay-pose',
-    component: () => import('../views/SabayPoseView.vue'),
+    component: SabayPoseView,
     meta: { title: 'Sabay Pose' },
   },
   {
     path: '/bawal-sabihin',
     name: 'bawal-sabihin',
-    component: () => import('../views/BawalSabihinView.vue'),
+    component: BawalSabihinView,
     meta: { title: 'Bawal Sabihin' },
   },
   // Clean redirects for any legacy links containing index.html
