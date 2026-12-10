@@ -2,6 +2,7 @@
 import { onMounted, onUnmounted } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { transitionState } from '../utils/transition'
+import { CARD_ART, type GameArtId } from '../data/cardArt'
 
 interface GameEntry {
   readonly number: string
@@ -9,6 +10,7 @@ interface GameEntry {
   readonly to: string
   readonly shortcut: string
   readonly rowClass: string
+  readonly artId: GameArtId
 }
 
 const GAMES: readonly GameEntry[] = [
@@ -18,6 +20,7 @@ const GAMES: readonly GameEntry[] = [
     to: '/no-touching-lips',
     shortcut: '1',
     rowClass: 'row-lips',
+    artId: 'no-touching-lips',
   },
   {
     number: '02',
@@ -25,6 +28,7 @@ const GAMES: readonly GameEntry[] = [
     to: '/tumpakners',
     shortcut: '2',
     rowClass: 'row-tumpakners',
+    artId: 'tumpakners',
   },
   {
     number: '03',
@@ -32,6 +36,7 @@ const GAMES: readonly GameEntry[] = [
     to: '/pinoy-henyo',
     shortcut: '3',
     rowClass: 'row-henyo',
+    artId: 'pinoy-henyo',
   },
   {
     number: '04',
@@ -39,6 +44,7 @@ const GAMES: readonly GameEntry[] = [
     to: '/sabay-pose',
     shortcut: '4',
     rowClass: 'row-sabay-pose',
+    artId: 'sabay-pose',
   },
   {
     number: '05',
@@ -46,6 +52,7 @@ const GAMES: readonly GameEntry[] = [
     to: '/bawal-sabihin',
     shortcut: '5',
     rowClass: 'row-bawal-sabihin',
+    artId: 'bawal-sabihin',
   },
 ]
 
@@ -80,6 +87,7 @@ onUnmounted(() => {
     <main class="catalog" aria-label="Games">
       <div class="catalog-head" aria-hidden="true">
         <span>NO.</span>
+        <span></span>
         <span>GAME</span>
         <span></span>
       </div>
@@ -106,6 +114,17 @@ onUnmounted(() => {
           <span class="row-num">
             <span class="swatch" aria-hidden="true" />
             <span>{{ game.number }}</span>
+          </span>
+          <span class="row-stamp" aria-hidden="true">
+            <img
+              class="row-stamp-img"
+              :src="CARD_ART[game.artId].src"
+              alt=""
+              width="512"
+              height="512"
+              decoding="async"
+              draggable="false"
+            />
           </span>
           <span class="row-title">{{ game.title }}</span>
           <span class="row-arrow" aria-hidden="true">&rarr;</span>
@@ -223,14 +242,14 @@ onUnmounted(() => {
   --accent: var(--ink);
 
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 52px 1fr auto;
   grid-template-areas:
-    "num num"
-    "title arrow";
+    "stamp num arrow"
+    "stamp title arrow";
   align-items: center;
-  row-gap: 10px;
-  column-gap: 16px;
-  padding: 24px 20px;
+  row-gap: 6px;
+  column-gap: 14px;
+  padding: 20px;
   border-bottom: 1px solid var(--rule);
   text-decoration: none;
   color: var(--ink);
@@ -279,6 +298,33 @@ onUnmounted(() => {
   flex-shrink: 0;
 }
 
+.row-stamp {
+  grid-area: stamp;
+  width: 52px;
+  height: 52px;
+  padding: 5px;
+  border-radius: 9px;
+  background: var(--card);
+  border: 1.5px solid color-mix(in srgb, var(--accent) 32%, var(--border));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  isolation: isolate;
+  flex-shrink: 0;
+  transition:
+    transform 160ms var(--ease-snap),
+    border-color 100ms linear,
+    box-shadow 160ms var(--ease-snap);
+}
+
+.row-stamp-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  mix-blend-mode: lighten;
+  pointer-events: none;
+}
+
 .row-title {
   grid-area: title;
   font-size: clamp(1.65rem, 6.4vw, 2.6rem);
@@ -318,6 +364,12 @@ onUnmounted(() => {
 .game-row:active .swatch,
 .game-row:focus-visible .swatch {
   background: var(--accent-ink);
+}
+
+.game-row:active .row-stamp,
+.game-row:focus-visible .row-stamp {
+  border-color: var(--accent-ink);
+  transform: rotate(-3deg) scale(1.05);
 }
 
 .game-row:focus-visible .row-arrow {
@@ -398,12 +450,12 @@ onUnmounted(() => {
   }
 
   .masthead {
-    padding: 56px 36px 42px;
+    padding: 44px 36px 34px;
   }
 
   .catalog-head {
     display: grid;
-    grid-template-columns: 88px 1fr 44px;
+    grid-template-columns: 80px 58px 1fr 44px;
     align-items: center;
     column-gap: 20px;
     padding: 12px 36px;
@@ -416,12 +468,19 @@ onUnmounted(() => {
   }
 
   .game-row {
-    grid-template-columns: 88px 1fr 44px;
-    grid-template-areas: "num title arrow";
+    grid-template-columns: 80px 58px 1fr 44px;
+    grid-template-areas: "num stamp title arrow";
     align-items: center;
     column-gap: 20px;
     row-gap: 0;
-    padding: 34px 36px;
+    padding: 23px 36px;
+  }
+
+  .row-stamp {
+    width: 58px;
+    height: 58px;
+    padding: 6px;
+    border-radius: 10px;
   }
 
   .row-arrow {
@@ -446,6 +505,11 @@ onUnmounted(() => {
 
   .game-row:hover .swatch {
     background: var(--accent-ink);
+  }
+
+  .game-row:hover .row-stamp {
+    border-color: var(--accent-ink);
+    transform: rotate(-3deg) scale(1.06);
   }
 
   .game-row:hover .row-arrow {
@@ -475,6 +539,7 @@ onUnmounted(() => {
 
   .game-row,
   .row-arrow,
+  .row-stamp,
   .kofi-link,
   .kofi-icon,
   .kofi-arrow {
@@ -483,6 +548,9 @@ onUnmounted(() => {
 
   .game-row:hover .row-arrow,
   .game-row:focus-visible .row-arrow,
+  .game-row:hover .row-stamp,
+  .game-row:active .row-stamp,
+  .game-row:focus-visible .row-stamp,
   .kofi-link:hover .kofi-arrow,
   .kofi-link:focus-visible .kofi-arrow {
     transform: none;

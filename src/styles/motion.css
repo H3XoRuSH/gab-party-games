@@ -206,17 +206,22 @@
 }
 
 .is-hide-flip {
-  animation: card-conceal-flip 170ms var(--ease-deal) both;
+  animation: card-conceal-flip 260ms var(--ease-deal) both;
+  transform-origin: center center;
+  backface-visibility: hidden;
 }
 
 @keyframes card-conceal-flip {
-  from {
+  0% {
     opacity: 0;
-    transform: scale(0.96);
+    transform: perspective(900px) rotateY(-64deg) scale(0.94);
   }
-  to {
+  60% {
     opacity: 1;
-    transform: scale(1);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(900px) rotateY(0deg) scale(1);
   }
 }
 

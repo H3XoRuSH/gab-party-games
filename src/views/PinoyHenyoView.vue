@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import HistorySheet from '../components/HistorySheet.vue'
+import GameStamp from '../components/GameStamp.vue'
 import wordsRaw from '../data/pinoy-henyo/words.txt?raw'
 import { parseLineList, secureRandomInt, vibrate } from '../utils/game'
 import { prefersReducedMotion } from '../utils/transition'
@@ -609,8 +610,11 @@ onUnmounted(() => {
           </button>
         </div>
         <div class="brand">
-          <h1 class="title">Pinoy Henyo</h1>
-          <p class="subtitle">Oo, Hindi, o Pwede lang</p>
+          <GameStamp game="pinoy-henyo" />
+          <div class="brand-text">
+            <h1 class="title">Pinoy Henyo</h1>
+            <p class="subtitle">Oo, Hindi, o Pwede lang</p>
+          </div>
         </div>
       </header>
 
@@ -917,6 +921,13 @@ onUnmounted(() => {
 }
 
 .brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.brand-text {
   min-width: 0;
 }
 

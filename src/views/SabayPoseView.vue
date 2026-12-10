@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import HistorySheet from '../components/HistorySheet.vue'
+import GameStamp from '../components/GameStamp.vue'
 import promptsRaw from '../data/sabay-pose/prompts.txt?raw'
 import { parseLineList, reconcileRolledItems, secureRandomInt, vibrate } from '../utils/game'
 
@@ -195,8 +196,11 @@ onUnmounted(() => {
           </button>
         </div>
         <div class="brand">
-          <h1 class="title">Sabay Pose</h1>
-          <p class="subtitle">Sabay mag-pose, dapat pareho</p>
+          <GameStamp game="sabay-pose" />
+          <div class="brand-text">
+            <h1 class="title">Sabay Pose</h1>
+            <p class="subtitle">Sabay mag-pose, dapat pareho</p>
+          </div>
         </div>
       </header>
 
@@ -329,6 +333,13 @@ onUnmounted(() => {
 }
 
 .brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.brand-text {
   min-width: 0;
 }
 

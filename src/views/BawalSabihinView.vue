@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, useId, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import HistorySheet from '../components/HistorySheet.vue'
+import GameStamp from '../components/GameStamp.vue'
 import balitaSpicyRaw from '../data/bawal-sabihin/balita-spicy.txt?raw'
 import classicPinoyRaw from '../data/bawal-sabihin/classic-pinoy.txt?raw'
 import modernPhRaw from '../data/bawal-sabihin/modern-ph.txt?raw'
@@ -577,8 +578,11 @@ onUnmounted(() => {
           </div>
         </div>
         <div class="brand">
-          <h1 class="title">Bawal Sabihin</h1>
-          <p class="subtitle">I-describe, bawal ang 5 words</p>
+          <GameStamp game="bawal-sabihin" />
+          <div class="brand-text">
+            <h1 class="title">Bawal Sabihin</h1>
+            <p class="subtitle">I-describe, bawal ang 5 words</p>
+          </div>
         </div>
       </header>
 
@@ -896,6 +900,13 @@ onUnmounted(() => {
 }
 
 .brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.brand-text {
   min-width: 0;
 }
 
