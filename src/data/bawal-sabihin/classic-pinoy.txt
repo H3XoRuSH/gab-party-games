@@ -1,0 +1,45 @@
+Sinigang | Maasim, Sour, Sabaw, Sampalok, Baboy
+Adobo | Toyo, Suka, Bawang, Manok, Baboy
+Jollibee | Bubuyog, Bee, Chickenjoy, Burger, Fast Food
+Jeepney | Sakay, Bayad, Para, Driver, Kalsada
+Tricycle | Motor, Sidecar, Toda, Sakay, Pamasahe
+Tabo | Balde, Buhos, Ligo, Banyo, Tubig
+Tsinelas | Paa, Suot, Pamalo, Rubber, Sapatos
+Walis | Linis, Sahig, Alikabok, Tambo, Tingting
+Bentilador | Hangin, Init, Ikot, Numero, Electric Fan
+Kaldero | Kanin, Bigas, Luto, Sinaing, Kusina
+Balut | Itlog, Pato, Sisiw, Asin, Suka
+Halo-Halo | Yelo, Matamis, Ice Cream, Sago, Tag-init
+Taho | Soya, Arnibal, Sago, Umaga, Magtataho
+Fishball | Tusok, Sawsawan, Street Food, Kanto, Prito
+Kwek-Kwek | Orange, Itlog, Pugo, Harina, Tusok
+Pandesal | Tinapay, Almusal, Mainit, Panaderya, Kape
+Tindahan | Sari-Sari, Bili, Utang, Yelo, Kanto
+Palengke | Bili, Gulay, Isda, Tawad, Wet Market
+Karinderya | Turo-Turo, Ulam, Kanin, Kain, Mura
+Kamayan | Kamay, Kain, Dahon, Saging, Boodle Fight
+Bayanihan | Tulong, Bahay, Buhat, Kapitbahay, Lipat
+Harana | Kanta, Gitara, Ligaw, Bintana, Gabi
+Patintero | Linya, Taya, Takbo, Laro, Kalye
+Sungka | Kahoy, Butas, Sigay, Shell, Laro
+Pasalubong | Regalo, Uwi, Biyahe, Pagkain, Kahon
+Merienda | Hapon, Snack, Pagkain, Gutom, Kape
+Pulutan | Inuman, Alak, Beer, Kain, Sisig
+Tanod | Barangay, Bantay, Gabi, Ronda, Batuta
+Darna | Bato, Lipad, Superhero, Sigaw, Ding
+Manananggal | Hati, Pakpak, Aswang, Gabi, Bawang
+Kapre | Higante, Puno, Tabako, Usok, Multo
+Pamahiin | Swerte, Malas, Paniniwala, Matanda, Bawal
+Albularyo | Gamot, Dasal, Kulam, Usog, Probinsya
+Fiesta | Handaan, Banderitas, Patron, Parada, Sayawan
+Lumpia | Shanghai, Prito, Sawsawan, Handaan, Balot
+Sisig | Mainit, Sizzling, Baboy, Kalamansi, Pulutan
+Lechon | Baboy, Ihaw, Malutong, Balat, Handaan
+Pancit | Noodles, Canton, Bihon, Mahaba, Birthday
+Lugaw | Kanin, Manok, Luya, Mainit, Ulan
+Suman | Malagkit, Dahon, Saging, Kakanin, Asukal
+Banig | Higa, Tulog, Sahig, Latag, Probinsya
+Kulambo | Lamok, Tulog, Kama, Net, Gabi
+Tupperware | Plastic, Lalagyan, Nanay, Takip, Baon
+Bagoong | Alamang, Mangga, Maalat, Kare-Kare, Sawsawan
+Tsuper | Driver, Jeep, Manibela, Pasahero, Kalsada

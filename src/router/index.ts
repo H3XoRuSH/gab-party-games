@@ -43,12 +43,19 @@ const routes: RouteRecordRaw[] = [
     component: () => import('../views/SabayPoseView.vue'),
     meta: { title: 'Sabay Pose' },
   },
+  {
+    path: '/bawal-sabihin',
+    name: 'bawal-sabihin',
+    component: () => import('../views/BawalSabihinView.vue'),
+    meta: { title: 'Bawal Sabihin' },
+  },
   // Clean redirects for any legacy links containing index.html
   { path: '/index.html', redirect: '/' },
   { path: '/no-touching-lips/index.html', redirect: '/no-touching-lips' },
   { path: '/tumpakners/index.html', redirect: '/tumpakners' },
   { path: '/pinoy-henyo/index.html', redirect: '/pinoy-henyo' },
   { path: '/sabay-pose/index.html', redirect: '/sabay-pose' },
+  { path: '/bawal-sabihin/index.html', redirect: '/bawal-sabihin' },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
 

@@ -1,0 +1,45 @@
+Parol | Bituin, Ilaw, Sabit, Pasko, Makulay
+Aguinaldo | Pera, Regalo, Ninong, Sobre, Bata
+Bibingka | Mainit, Itlog, Simbang Gabi, Kakanin, Dahon
+Hamon | Baboy, Matamis, Pasko, Hiwa, Bilog
+Spaghetti | Matamis, Hotdog, Keso, Pasta, Handaan
+Tita | Reunion, Tanong, Chismis, Jowa, Pamilya
+Ninong | Binyag, Aguinaldo, Tago, Pasko, Regalo
+Ninang | Binyag, Aguinaldo, Babae, Pasko, Regalo
+Mano | Kamay, Noo, Galang, Matanda, Lola
+Caroling | Kanta, Tanso, Bahay, Patawad, Pasko
+Sharon | Tupperware, Balot, Uwi, Tirang Pagkain, Handaan
+Videoke | Kanta, Mic, Score, Inuman, Ingay
+Raffle | Bunot, Panalo, Premyo, Ticket, Party
+Wishlist | Listahan, Regalo, Gusto, Pasko, Bili
+Divisoria | Bili, Mura, Siksikan, Regalo, Manila
+Torotot | Hipan, Ingay, Bagong Taon, Papel, Tunog
+Paputok | Ingay, Usok, Bagong Taon, Delikado, Firecracker
+Balikbayan | Kahon, Abroad, OFW, Pasalubong, Tsokolate
+Fruitcake | Matigas, Tinapay, Regalo, Pasko, Prutas
+Bonus | Pera, Sahod, Disyembre, Trabaho, 13th Month
+Pasko | Disyembre, Regalo, Jesus, Handaan, Santa
+Reunion | Pamilya, Kita-Kita, Kain, Picture, Kamag-anak
+Regalo | Balot, Ribbon, Bigay, Pasko, Exchange
+Monito | Monita, Exchange, Bunutan, Codename, Regalo
+Setyembre | Ber Months, Simula, Pasko, Jose Mari Chan, Buwan
+Keso | Queso, Bola, Pula, Noche Buena, Palaman
+Puto | Bumbong, Ube, Kakanin, Steamed, Simbang Gabi
+Salad | Fruit, Buko, Cream, Matamis, Dessert
+Pandan | Buko, Berde, Gulaman, Niyog, Dessert
+Misa | Simbahan, Pari, Simbang Gabi, Dasal, Umaga
+Belen | Sabsaban, Jesus, Pasko, Dekorasyon, Maria
+Sobre | Pula, Pera, Aguinaldo, Ang Pao, Papel
+Kasal | Tanong, Tita, Single, Jowa, Reunion
+Diet | Resolution, Enero, Payat, Kain, Tumaba
+Ipon | Pera, Alkansiya, Banko, Resolution, Tipid
+Handaan | Pagkain, Lamesa, Party, Pista, Kain
+Lola | Matanda, Apo, Mano, Nanay, Pamilya
+Lolo | Matanda, Apo, Mano, Tatay, Pamilya
+Inaanak | Ninong, Ninang, Binyag, Aguinaldo, Bata
+Fireworks | Langit, Makulay, Bagong Taon, Putok, Gabi
+Countdown | Sampu, Hatinggabi, Bagong Taon, Sigaw, Oras
+Pata | Crispy, Baboy, Prito, Malutong, Suka
+Pinsan | Kamag-anak, Tita, Kalaro, Reunion, Pamilya
+Santa | Claus, Regalo, Pula, Balbas, Pasko
+Medyas | Sabit, Santa, Paa, Regalo, Pasko

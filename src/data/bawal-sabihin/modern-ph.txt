@@ -1,0 +1,45 @@
+BINI | Pantropiko, Salamin, Blooms, P-Pop, Girl Group
+SB19 | Gento, A'TIN, P-Pop, Boy Group, Stell
+Pickleball | Raketa, Bola, Court, Tennis, Uso
+Strava | Takbo, Run, App, Pace, Mapa
+Matcha | Berde, Green, Tsaa, Tea, Latte
+Pilates | Reformer, Exercise, Stretching, Core, Studio
+GCash | Pera, Bayad, QR, Send, E-Wallet
+Maya | Bank, E-Wallet, Savings, Interest, Pera
+Shopee | Budol, Cart, Checkout, Sale, Parcel
+Lazada | Online, Shopping, Cart, Delivery, Sale
+Angkas | Motor, Sakay, Helmet, Rider, Traffic
+Grab | Sakay, Delivery, Kotse, Pagkain, App
+Paldo | Pera, Yaman, Bonus, Malaki, Swerte
+Aura | Cool, Porma, Astig, Vibe, Effortless
+Nonchalant | Chill, Dedma, Kalmado, Cool, Tahimik
+Delulu | Imahinasyon, Crush, Assuming, Panaginip, Baliw
+Ghosting | Nawala, Seen, Reply, Chat, Bigla
+Situationship | Label, Jowa, Malabo, Parang, Relasyon
+Samgyupsal | Unli, Baboy, Grill, Korean, Lettuce
+BGC | Taguig, Condo, Opisina, Mahal, High Street
+Poblacion | Makati, Bar, Inuman, Gabi, Party
+Siargao | Surf, Isla, Beach, Dagat, Bakasyon
+Elyu | La Union, Surf, Beach, Weekend, Norte
+Labubu | Keychain, Monster, Pop Mart, Bag, Laruan
+Jisulife | Fan, Hangin, Init, Charge, Hawak
+Aquaflask | Tubig, Tumbler, Malamig, Inumin, Dala
+Budol | Bili, Gastos, Shopee, Tukso, Online
+Budgetarian | Tipid, Mura, Gastos, Pera, Ipon
+Estetik | Maganda, Picture, Feed, Outfit, Vibe
+OTW | Malapit, Bahay, Ligo, Late, Sinungaling
+WFH | Bahay, Laptop, Zoom, Meeting, Remote
+Freelancer | Client, Remote, Laptop, Raket, Online
+Raket | Extra, Kita, Pera, Trabaho, Side Hustle
+TikTok | Video, Sayaw, FYP, Viral, Scroll
+Spotify | Kanta, Music, Wrapped, Playlist, Pakinggan
+Netflix | Pelikula, Series, Nood, Chill, Stream
+Milktea | Pearl, Sago, Matamis, Tsaa, Inumin
+Barista | Kape, Cafe, Latte, Gawa, Order
+Vlogger | YouTube, Camera, Video, Channel, Content
+Influencer | Sikat, Followers, Sponsor, Post, Social
+Podcast | Pakinggan, Usap, Mic, Spotify, Audio
+Staycation | Hotel, Condo, Pahinga, Weekend, Pool
+Ukay-Ukay | Damit, Mura, Segunda, Hanap, Baguio
+Ick | Turn-off, Ayaw, Crush, Kadiri, Bigla
+Flex | Yabang, Post, Picture, Bago, Show-off

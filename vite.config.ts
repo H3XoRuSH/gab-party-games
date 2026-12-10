@@ -3,7 +3,13 @@ import { resolve } from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
-const STATIC_ROUTES = ['no-touching-lips', 'tumpakners', 'pinoy-henyo', 'sabay-pose']
+const STATIC_ROUTES = [
+  'no-touching-lips',
+  'tumpakners',
+  'pinoy-henyo',
+  'sabay-pose',
+  'bawal-sabihin',
+]
 
 function resolveBuildBase(): string {
   if (process.env.VITE_BASE_PATH) {

@@ -40,6 +40,13 @@ const GAMES: readonly GameEntry[] = [
     shortcut: '4',
     rowClass: 'row-sabay-pose',
   },
+  {
+    number: '05',
+    title: 'Bawal Sabihin',
+    to: '/bawal-sabihin',
+    shortcut: '5',
+    rowClass: 'row-bawal-sabihin',
+  },
 ]
 
 const router = useRouter()
@@ -246,6 +253,10 @@ onUnmounted(() => {
 
 .row-sabay-pose {
   --accent: var(--sabay-pose);
+}
+
+.row-bawal-sabihin {
+  --accent: var(--bawal-sabihin);
 }
 
 .row-num {
