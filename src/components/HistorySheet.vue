@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useId } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, useId, watch } from 'vue'
 
 interface Props {
   open: boolean
@@ -18,6 +18,8 @@ const emit = defineEmits<{
 }>()
 
 const titleId = useId()
+const dialogRef = ref<HTMLDialogElement | null>(null)
+let previousActiveElement: HTMLElement | null = null
 
 const reversedItems = computed(() => {
   const total = props.items.length
@@ -30,17 +32,61 @@ const reversedItems = computed(() => {
     }
   })
 })
+
+async function syncDialog(isOpen: boolean): Promise<void> {
+  if (isOpen) {
+    previousActiveElement =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null
+    await nextTick()
+    const dialog = dialogRef.value
+    if (dialog && !dialog.open) {
+      dialog.showModal()
+    }
+  } else {
+    const dialog = dialogRef.value
+    if (dialog?.open) {
+      dialog.close()
+    }
+    previousActiveElement?.focus()
+    previousActiveElement = null
+  }
+}
+
+function handleBackdropClick(event: MouseEvent): void {
+  if (event.target === dialogRef.value) {
+    emit('close')
+  }
+}
+
+watch(
+  () => props.open,
+  (isOpen) => {
+    void syncDialog(isOpen)
+  },
+)
+
+onMounted(() => {
+  if (props.open) {
+    void syncDialog(true)
+  }
+})
+
+onUnmounted(() => {
+  if (dialogRef.value?.open) {
+    dialogRef.value.close()
+  }
+})
 </script>
 
 <template>
-  <template v-if="open">
-    <div class="sheet-backdrop" @click="emit('close')" />
-    <aside
-      class="history-sheet"
-      role="dialog"
-      aria-modal="true"
-      :aria-labelledby="titleId"
-    >
+  <dialog
+    ref="dialogRef"
+    class="history-sheet"
+    :aria-labelledby="titleId"
+    @cancel.prevent="emit('close')"
+    @click="handleBackdropClick"
+  >
+    <div v-if="open" class="sheet-inner">
       <div class="sheet-handle" aria-hidden="true" />
       <div class="sheet-header">
         <h2 :id="titleId" class="sheet-title">{{ title }}</h2>
@@ -76,24 +122,15 @@ const reversedItems = computed(() => {
           </li>
         </ol>
       </div>
-    </aside>
-  </template>
+    </div>
+  </dialog>
 </template>
 
 <style scoped>
-.sheet-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  background: rgba(8, 7, 6, 0.72);
-}
-
 .history-sheet {
   position: fixed;
-  left: 50%;
-  bottom: 0;
-  transform: translateX(-50%);
-  z-index: 21;
+  inset: auto 0 0 0;
+  margin: 0 auto;
   width: 100%;
   max-width: 460px;
   max-height: 75dvh;
@@ -102,9 +139,24 @@ const reversedItems = computed(() => {
   border: 1.5px solid var(--border-strong);
   border-bottom: 0;
   border-radius: 20px 20px 0 0;
-  padding: 10px 16px max(20px, env(safe-area-inset-bottom));
+  padding: 0;
+}
+
+.history-sheet[open] {
   display: flex;
   flex-direction: column;
+}
+
+.history-sheet::backdrop {
+  background: rgba(8, 7, 6, 0.72);
+}
+
+.sheet-inner {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: inherit;
+  padding: 10px 16px max(20px, env(safe-area-inset-bottom));
 }
 
 .sheet-handle {
@@ -135,7 +187,8 @@ const reversedItems = computed(() => {
   appearance: none;
   border: 1.5px solid var(--border-strong);
   border-radius: 8px;
-  padding: 6px 12px;
+  padding: 8px 14px;
+  min-height: 44px;
   background: var(--surface);
   color: var(--ink);
   font-size: 0.82rem;

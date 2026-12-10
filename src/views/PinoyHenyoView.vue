@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import HistorySheet from '../components/HistorySheet.vue'
 import wordsRaw from '../data/pinoy-henyo/words.txt?raw'
@@ -93,12 +93,15 @@ const isResetConfirming = ref(false)
 const isPortrait = ref(
   typeof window !== 'undefined' ? window.innerHeight >= window.innerWidth : true,
 )
+const foreheadDialogRef = ref<HTMLDialogElement | null>(null)
+let previousForeheadFocus: HTMLElement | null = null
 
 // Round stopwatch state
 const elapsedMs = ref(0)
 const isTimerRunning = ref(false)
 let timerStartedAt = 0
 let timerAccumulatedMs = 0
+let lastTimerPaint = -Infinity
 let timerRafId: number | null = null
 let alertedTwoMinutes = false
 let resetConfirmTimer: ReturnType<typeof setTimeout> | null = null
@@ -219,15 +222,22 @@ function resetRoundTimer(): void {
   elapsedMs.value = 0
   timerAccumulatedMs = 0
   timerStartedAt = 0
+  lastTimerPaint = -Infinity
   alertedTwoMinutes = false
 }
 
 function tickTimer(): void {
   if (!isTimerRunning.value) return
-  const next = timerAccumulatedMs + (performance.now() - timerStartedAt)
-  elapsedMs.value = next
+  const now = performance.now()
+  const next = timerAccumulatedMs + (now - timerStartedAt)
+  if (now - lastTimerPaint >= 47) {
+    elapsedMs.value = next
+    lastTimerPaint = now
+  }
   if (!alertedTwoMinutes && next >= TWO_MINUTE_MS) {
     alertedTwoMinutes = true
+    elapsedMs.value = next
+    lastTimerPaint = now
     vibrate([30, 60, 30])
   }
   timerRafId = requestAnimationFrame(tickTimer)
@@ -236,6 +246,7 @@ function tickTimer(): void {
 function startTimer(): void {
   if (!currentEntry.value || currentEntry.value.solved || isTimerRunning.value) return
   timerStartedAt = performance.now()
+  lastTimerPaint = -Infinity
   isTimerRunning.value = true
   vibrate(10)
   timerRafId = requestAnimationFrame(tickTimer)
@@ -433,10 +444,23 @@ function handleKeydown(event: KeyboardEvent): void {
   }
 }
 
-watch(isForeheadOpen, (open) => {
+watch(isForeheadOpen, async (open) => {
   if (open) {
+    previousForeheadFocus =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null
+    await nextTick()
+    const dialog = foreheadDialogRef.value
+    if (dialog && !dialog.open) {
+      dialog.showModal()
+    }
     void acquireWakeLock()
   } else {
+    const dialog = foreheadDialogRef.value
+    if (dialog?.open) {
+      dialog.close()
+    }
+    previousForeheadFocus?.focus()
+    previousForeheadFocus = null
     void releaseWakeLock()
   }
 })
@@ -452,6 +476,9 @@ onMounted(() => {
 onUnmounted(() => {
   cancelResetConfirm()
   stopTimerLoop()
+  if (foreheadDialogRef.value?.open) {
+    foreheadDialogRef.value.close()
+  }
   void releaseWakeLock()
   document.removeEventListener('keydown', handleKeydown)
   document.removeEventListener('visibilitychange', handleVisibilityChange)
@@ -473,7 +500,7 @@ onUnmounted(() => {
             class="btn-reset"
             :class="{ 'is-confirming': isResetConfirming }"
             :disabled="rolledCount === 0"
-            aria-label="Reset words"
+            :aria-label="isResetConfirming ? 'Confirm reset words' : 'Reset words'"
             @click="handleResetClick"
           >
             {{ isResetConfirming ? 'Confirm?' : 'Reset' }}
@@ -486,18 +513,22 @@ onUnmounted(() => {
       </header>
 
       <!-- Main Word Card -->
-      <section class="stage-card" :class="{ 'is-solved': currentEntry?.solved }" aria-live="polite">
+      <section class="stage-card" :class="{ 'is-solved': currentEntry?.solved }">
         <div class="progress-track" aria-hidden="true">
-          <div class="progress-fill" :style="{ width: `${progressPercent}%` }" />
+          <div class="progress-fill" :style="{ transform: `scaleX(${progressPercent / 100})` }" />
         </div>
 
         <div class="stage-meta">
           <span class="remaining-text">{{ remaining.length }} / {{ wordList.length }} left</span>
         </div>
 
-        <div class="word-viewport">
-          <div v-if="currentEntry && isHidden" class="word-display is-hidden">
-            &bull;&bull;&bull;&bull;&bull;&bull;
+        <div class="word-viewport" aria-live="polite">
+          <div
+            v-if="currentEntry && isHidden"
+            class="word-display is-hidden"
+            aria-label="Word hidden"
+          >
+            <span aria-hidden="true">&bull;&bull;&bull;&bull;&bull;&bull;</span>
           </div>
           <div v-else-if="currentEntry" class="word-stack">
             <div class="word-display" :class="wordSizeClass">
@@ -598,14 +629,14 @@ onUnmounted(() => {
     </main>
 
     <!-- Forehead Full-Screen Overlay -->
-    <div
-      v-if="isForeheadOpen && currentEntry"
+    <dialog
+      ref="foreheadDialogRef"
       class="forehead-backdrop"
-      role="dialog"
-      aria-modal="true"
       aria-label="Pinoy Henyo Forehead Mode"
+      @cancel.prevent="closeForehead"
     >
       <div
+        v-if="isForeheadOpen && currentEntry"
         class="forehead-stage"
         :class="{
           'is-rotated': shouldRotateForehead,
@@ -678,7 +709,7 @@ onUnmounted(() => {
           </button>
         </footer>
       </div>
-    </div>
+    </dialog>
 
     <HistorySheet
       :open="isHistoryOpen"
@@ -711,8 +742,8 @@ onUnmounted(() => {
 .app {
   width: 100%;
   max-width: 460px;
-  height: 100svh;
-  height: 100dvh;
+  min-height: 100svh;
+  min-height: 100dvh;
   padding:
     max(14px, env(safe-area-inset-top))
     16px
@@ -742,8 +773,8 @@ onUnmounted(() => {
   text-decoration: none;
   border: 1.5px solid var(--border);
   border-radius: 10px;
-  padding: 6px 12px;
-  min-height: 36px;
+  padding: 8px 14px;
+  min-height: 44px;
   font-size: 0.82rem;
   font-weight: 700;
   color: var(--ink-muted);
@@ -780,8 +811,8 @@ onUnmounted(() => {
   appearance: none;
   border: 1.5px solid var(--border-strong);
   border-radius: 10px;
-  padding: 6px 14px;
-  min-height: 36px;
+  padding: 8px 14px;
+  min-height: 44px;
   font-size: 0.82rem;
   font-weight: 700;
   color: var(--ink);
@@ -827,24 +858,27 @@ onUnmounted(() => {
 }
 
 .progress-track {
-  width: 100%;
-  height: 5px;
+  margin: 14px 18px 0;
+  height: 4px;
+  border-radius: 999px;
   background: var(--surface);
+  overflow: hidden;
   flex-shrink: 0;
 }
 
 .progress-fill {
   height: 100%;
-  width: 0%;
+  width: 100%;
   background: var(--accent);
-  transition: width 0.2s ease;
+  transform-origin: left center;
+  transition: transform 0.2s ease;
 }
 
 .stage-meta {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  padding: 14px 18px 0;
+  padding: 10px 18px 0;
 }
 
 .stage-badge {
@@ -852,10 +886,8 @@ onUnmounted(() => {
   align-items: center;
   gap: 6px;
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
   color: var(--ink);
 }
 
@@ -953,9 +985,10 @@ onUnmounted(() => {
 /* Round Stopwatch & Got It Strip */
 .round-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px 10px;
   padding: 10px 14px;
   border-top: 1.5px solid var(--border);
   background: var(--surface);
@@ -989,6 +1022,7 @@ onUnmounted(() => {
 
 .round-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
 }
@@ -997,8 +1031,8 @@ onUnmounted(() => {
   appearance: none;
   border: 1.5px solid var(--border-strong);
   border-radius: 9px;
-  padding: 7px 12px;
-  min-height: 36px;
+  padding: 8px 12px;
+  min-height: 44px;
   background: var(--card);
   color: var(--ink);
   font-size: 0.8rem;
@@ -1062,6 +1096,18 @@ onUnmounted(() => {
 
 .chip-btn + .chip-btn {
   border-left: 1.5px solid var(--border);
+}
+
+.chip-btn:first-child {
+  border-bottom-left-radius: 14px;
+}
+
+.chip-btn:last-child {
+  border-bottom-right-radius: 14px;
+}
+
+.chip-btn:focus-visible {
+  outline-offset: -3px;
 }
 
 .chip-btn:active:not(:disabled) {
@@ -1153,7 +1199,18 @@ onUnmounted(() => {
 .forehead-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 30;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.forehead-backdrop::backdrop {
   background: var(--bg);
 }
 
@@ -1184,7 +1241,11 @@ onUnmounted(() => {
   width: 100dvh;
   height: 100vw;
   transform: translate(-50%, -50%) rotate(90deg);
-  padding: 16px 24px;
+  padding:
+    max(16px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left))
+    max(24px, env(safe-area-inset-top));
 }
 
 .forehead-top {
@@ -1204,8 +1265,8 @@ onUnmounted(() => {
   appearance: none;
   border: 1.5px solid var(--border-strong);
   border-radius: 10px;
-  padding: 7px 13px;
-  min-height: 36px;
+  padding: 8px 14px;
+  min-height: 44px;
   background: var(--surface);
   color: var(--ink);
   font-size: 0.82rem;
@@ -1335,6 +1396,14 @@ onUnmounted(() => {
   .btn-roll {
     min-height: 52px;
     padding: 13px 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-card,
+  .progress-fill,
+  .forehead-stage {
+    transition: none;
   }
 }
 </style>

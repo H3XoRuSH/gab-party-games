@@ -1,4 +1,6 @@
 :root {
+  color-scheme: dark;
+
   --bg: #121110;
   --surface: #1b1917;
   --surface-hover: #262320;
@@ -50,4 +52,9 @@ button {
   font-family: inherit;
   touch-action: manipulation;
   user-select: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }

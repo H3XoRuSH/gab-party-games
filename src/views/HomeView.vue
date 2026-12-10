@@ -127,8 +127,6 @@ onUnmounted(() => {
 
 <style scoped>
 .sheet {
-  --ink-muted: #8a8278;
-
   width: 100%;
   max-width: 980px;
   min-height: 100svh;
@@ -234,6 +232,7 @@ onUnmounted(() => {
   line-height: 1.04;
   letter-spacing: -0.03em;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .row-arrow {
@@ -251,7 +250,8 @@ onUnmounted(() => {
 .game-row:focus-visible {
   background: var(--accent);
   color: var(--accent-ink);
-  outline: none;
+  outline: 2px solid transparent;
+  outline-offset: -2px;
 }
 
 .game-row:active .row-num,
@@ -308,18 +308,16 @@ onUnmounted(() => {
   font-family: var(--font-mono);
   font-size: 0.85rem;
   line-height: 1;
-  opacity: 0.7;
-  transition: transform 120ms ease, color 120ms linear, opacity 120ms linear;
+  transition: transform 120ms ease, color 120ms linear;
 }
 
 .kofi-link:active,
 .kofi-link:focus-visible {
   color: var(--ink);
-  outline: none;
 }
 
 .kofi-link:focus-visible {
-  outline: 1px solid var(--coffee);
+  outline: 2px solid var(--coffee);
   outline-offset: 4px;
 }
 

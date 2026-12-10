@@ -261,7 +261,7 @@ onUnmounted(() => {
             class="btn-reset"
             :class="{ 'is-confirming': isResetConfirming }"
             :disabled="activeRolledCount === 0"
-            aria-label="Reset current stage"
+            :aria-label="isResetConfirming ? 'Confirm reset current stage' : 'Reset current stage'"
             @click="handleResetClick"
           >
             {{ isResetConfirming ? 'Confirm?' : 'Reset' }}
@@ -274,13 +274,12 @@ onUnmounted(() => {
       </header>
 
       <!-- Dataset Switcher -->
-      <nav class="dataset-switcher" role="tablist" aria-label="Game stage">
+      <div class="dataset-switcher" role="group" aria-label="Game stage">
         <button
           type="button"
           class="tab-btn"
           :class="{ active: state.activeDataset === 'groupStage' }"
-          role="tab"
-          :aria-selected="state.activeDataset === 'groupStage'"
+          :aria-pressed="state.activeDataset === 'groupStage'"
           @click="switchDataset('groupStage')"
         >
           <span class="tab-label">Group Stage</span>
@@ -290,36 +289,45 @@ onUnmounted(() => {
           type="button"
           class="tab-btn"
           :class="{ active: state.activeDataset === 'finals' }"
-          role="tab"
-          :aria-selected="state.activeDataset === 'finals'"
+          :aria-pressed="state.activeDataset === 'finals'"
           @click="switchDataset('finals')"
         >
           <span class="tab-label">Finals</span>
           <span class="tab-count">{{ finalsRemainingCount }} / {{ wordLists.finals.length }}</span>
         </button>
-      </nav>
+      </div>
 
       <!-- Main Card Deck -->
-      <section class="stage-card" aria-live="polite">
+      <section class="stage-card">
         <div class="progress-track" aria-hidden="true">
-          <div class="progress-fill" :style="{ width: `${progressPercent}%` }" />
+          <div class="progress-fill" :style="{ transform: `scaleX(${progressPercent / 100})` }" />
         </div>
 
         <div class="stage-meta">
-          <span class="stage-badge">{{ activeStageLabel }}</span>
           <span class="remaining-text">{{ activeRemaining.length }} left</span>
         </div>
 
-        <div class="word-viewport">
-          <div v-if="activeState.currentWord && isHidden" class="word-display is-hidden">
-            &bull;&bull;&bull;&bull;&bull;&bull;
+        <div class="word-viewport" aria-live="polite">
+          <div
+            v-if="activeState.currentWord && isHidden"
+            class="word-display is-hidden"
+            aria-label="Word hidden"
+          >
+            <span aria-hidden="true">&bull;&bull;&bull;&bull;&bull;&bull;</span>
           </div>
-          <div v-else-if="activeState.currentWord" class="word-display" :class="wordSizeClass">
+          <div
+            v-else-if="activeState.currentWord"
+            class="word-display"
+            :class="wordSizeClass"
+            :aria-label="state.highlightPBM ? activeState.currentWord : undefined"
+          >
             <template v-if="state.highlightPBM">
-              <template v-for="(token, idx) in wordTokens" :key="idx">
-                <span v-if="token.isPbm" class="pbm-char">{{ token.char }}</span>
-                <template v-else>{{ token.char }}</template>
-              </template>
+              <span aria-hidden="true">
+                <template v-for="(token, idx) in wordTokens" :key="idx">
+                  <span v-if="token.isPbm" class="pbm-char">{{ token.char }}</span>
+                  <template v-else>{{ token.char }}</template>
+                </template>
+              </span>
             </template>
             <template v-else>{{ activeState.currentWord }}</template>
           </div>
@@ -407,8 +415,8 @@ onUnmounted(() => {
 .app {
   width: 100%;
   max-width: 460px;
-  height: 100svh;
-  height: 100dvh;
+  min-height: 100svh;
+  min-height: 100dvh;
   padding:
     max(14px, env(safe-area-inset-top))
     16px
@@ -439,8 +447,8 @@ onUnmounted(() => {
   text-decoration: none;
   border: 1.5px solid var(--border);
   border-radius: 10px;
-  padding: 6px 12px;
-  min-height: 36px;
+  padding: 8px 14px;
+  min-height: 44px;
   font-size: 0.82rem;
   font-weight: 700;
   color: var(--ink-muted);
@@ -477,8 +485,8 @@ onUnmounted(() => {
   appearance: none;
   border: 1.5px solid var(--border-strong);
   border-radius: 10px;
-  padding: 6px 14px;
-  min-height: 36px;
+  padding: 8px 14px;
+  min-height: 44px;
   font-size: 0.82rem;
   font-weight: 700;
   color: var(--ink);
@@ -537,6 +545,14 @@ onUnmounted(() => {
   color: var(--accent-ink);
 }
 
+.tab-btn:focus-visible {
+  outline-offset: -3px;
+}
+
+.tab-btn.active:focus-visible {
+  outline-color: var(--accent-ink);
+}
+
 .tab-label {
   font-weight: 800;
   font-size: 0.94rem;
@@ -549,7 +565,6 @@ onUnmounted(() => {
   font-variant-numeric: tabular-nums;
   font-size: 0.72rem;
   font-weight: 600;
-  opacity: 0.85;
 }
 
 /* Main Word Card — Matte Dark Deck */
@@ -568,45 +583,28 @@ onUnmounted(() => {
 }
 
 .progress-track {
-  width: 100%;
-  height: 5px;
+  margin: 14px 18px 0;
+  height: 4px;
+  border-radius: 999px;
   background: var(--surface);
+  overflow: hidden;
   flex-shrink: 0;
 }
 
 .progress-fill {
   height: 100%;
-  width: 0%;
+  width: 100%;
   background: var(--accent);
-  transition: width 0.2s ease;
+  transform-origin: left center;
+  transition: transform 0.2s ease;
 }
 
 .stage-meta {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 8px;
-  padding: 14px 18px 0;
-}
-
-.stage-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--ink);
-}
-
-.stage-badge::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  background: var(--accent);
+  padding: 10px 18px 0;
 }
 
 .remaining-text {
@@ -692,6 +690,18 @@ onUnmounted(() => {
 
 .chip-btn + .chip-btn {
   border-left: 1.5px solid var(--border);
+}
+
+.chip-btn:first-child {
+  border-bottom-left-radius: 14px;
+}
+
+.chip-btn:last-child {
+  border-bottom-right-radius: 14px;
+}
+
+.chip-btn:focus-visible {
+  outline-offset: -3px;
 }
 
 .chip-btn:active:not(:disabled) {
@@ -788,6 +798,12 @@ onUnmounted(() => {
   .btn-roll {
     min-height: 52px;
     padding: 13px 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-fill {
+    transition: none;
   }
 }
 </style>

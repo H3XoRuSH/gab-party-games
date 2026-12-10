@@ -161,7 +161,7 @@ onUnmounted(() => {
             class="btn-reset"
             :class="{ 'is-confirming': isResetConfirming }"
             :disabled="rolledCount === 0"
-            aria-label="Reset categories"
+            :aria-label="isResetConfirming ? 'Confirm reset categories' : 'Reset categories'"
             @click="handleResetClick"
           >
             {{ isResetConfirming ? 'Confirm?' : 'Reset' }}
@@ -170,16 +170,16 @@ onUnmounted(() => {
         <h1 class="title">Tumpakners</h1>
       </header>
 
-      <section class="stage-card" aria-live="polite">
+      <section class="stage-card">
         <div class="progress-track" aria-hidden="true">
-          <div class="progress-fill" :style="{ width: `${progressPercent}%` }" />
+          <div class="progress-fill" :style="{ transform: `scaleX(${progressPercent / 100})` }" />
         </div>
 
         <div class="stage-meta">
           <span class="remaining-text">{{ remaining.length }} / {{ categories.length }} left</span>
         </div>
 
-        <div class="prompt-viewport">
+        <div class="prompt-viewport" aria-live="polite">
           <div
             v-if="state.currentPrompt"
             class="prompt-display"
@@ -240,8 +240,8 @@ onUnmounted(() => {
 .app {
   width: 100%;
   max-width: 460px;
-  height: 100svh;
-  height: 100dvh;
+  min-height: 100svh;
+  min-height: 100dvh;
   padding:
     max(14px, env(safe-area-inset-top))
     16px
@@ -271,8 +271,8 @@ onUnmounted(() => {
   text-decoration: none;
   border: 1.5px solid var(--border);
   border-radius: 10px;
-  padding: 6px 12px;
-  min-height: 36px;
+  padding: 8px 14px;
+  min-height: 44px;
   font-size: 0.82rem;
   font-weight: 700;
   color: var(--ink-muted);
@@ -298,8 +298,8 @@ onUnmounted(() => {
   appearance: none;
   border: 1.5px solid var(--border-strong);
   border-radius: 10px;
-  padding: 6px 14px;
-  min-height: 36px;
+  padding: 8px 14px;
+  min-height: 44px;
   font-size: 0.82rem;
   font-weight: 700;
   color: var(--ink);
@@ -340,24 +340,27 @@ onUnmounted(() => {
 }
 
 .progress-track {
-  width: 100%;
-  height: 5px;
+  margin: 14px 18px 0;
+  height: 4px;
+  border-radius: 999px;
   background: var(--surface);
+  overflow: hidden;
   flex-shrink: 0;
 }
 
 .progress-fill {
   height: 100%;
-  width: 0%;
+  width: 100%;
   background: var(--accent);
-  transition: width 0.2s ease;
+  transform-origin: left center;
+  transition: transform 0.2s ease;
 }
 
 .stage-meta {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  padding: 14px 18px 0;
+  padding: 10px 18px 0;
 }
 
 .remaining-text {
@@ -485,6 +488,12 @@ onUnmounted(() => {
   .btn-roll {
     min-height: 52px;
     padding: 13px 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-fill {
+    transition: none;
   }
 }
 </style>
