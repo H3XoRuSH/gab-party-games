@@ -43,8 +43,12 @@ function loadInitialState(): TumpaknersState {
 const state = reactive<TumpaknersState>(loadInitialState())
 const isHistoryOpen = ref(false)
 const isResetConfirming = ref(false)
+const isResetting = ref(false)
+const dealSeq = ref(0)
+const badgeAnim = ref<'none' | 'bump' | 'reset'>('none')
 
 let resetConfirmTimer: ReturnType<typeof setTimeout> | null = null
+let resetAnimTimer: ReturnType<typeof setTimeout> | null = null
 
 function saveState(): void {
   try {
@@ -90,16 +94,36 @@ function cancelResetConfirm(): void {
   isResetConfirming.value = false
 }
 
+function clearResetAnim(): void {
+  if (resetAnimTimer !== null) {
+    clearTimeout(resetAnimTimer)
+    resetAnimTimer = null
+  }
+  isResetting.value = false
+}
+
+function triggerResetSweep(): void {
+  clearResetAnim()
+  isResetting.value = true
+  resetAnimTimer = setTimeout(() => {
+    resetAnimTimer = null
+    isResetting.value = false
+  }, 380)
+}
+
 function rollPrompt(): void {
   const pool = remaining.value
   if (pool.length === 0) return
 
   cancelResetConfirm()
+  clearResetAnim()
   const chosen = pool[secureRandomInt(pool.length)]
   if (!chosen) return
 
   state.rolled.push(chosen)
   state.currentPrompt = chosen
+  dealSeq.value += 1
+  badgeAnim.value = 'bump'
   vibrate(12)
   saveState()
 }
@@ -116,6 +140,8 @@ function handleResetClick(): void {
   cancelResetConfirm()
   state.rolled = []
   state.currentPrompt = null
+  badgeAnim.value = 'reset'
+  triggerResetSweep()
   vibrate(25)
   saveState()
 }
@@ -144,6 +170,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   cancelResetConfirm()
+  clearResetAnim()
   document.removeEventListener('keydown', handleKeydown)
 })
 </script>
@@ -170,7 +197,7 @@ onUnmounted(() => {
         <h1 class="title">Tumpakners</h1>
       </header>
 
-      <section class="stage-card">
+      <section class="stage-card" :class="{ 'is-resetting': isResetting }">
         <div class="progress-track" aria-hidden="true">
           <div class="progress-fill" :style="{ transform: `scaleX(${progressPercent / 100})` }" />
         </div>
@@ -182,15 +209,19 @@ onUnmounted(() => {
         <div class="prompt-viewport" aria-live="polite">
           <div
             v-if="state.currentPrompt"
+            :key="`prompt-${dealSeq}`"
             class="prompt-display"
-            :class="{ 'is-long': state.currentPrompt.length >= 28 }"
+            :class="{
+              'is-long': state.currentPrompt.length >= 28,
+              'is-dealing': dealSeq > 0,
+            }"
           >
             {{ state.currentPrompt }}
           </div>
-          <div v-else-if="isAllDone" class="prompt-display is-done">
+          <div v-else-if="isAllDone" key="done" class="prompt-display is-done">
             All categories rolled! Tap Reset to play again.
           </div>
-          <div v-else class="prompt-display is-idle">
+          <div v-else key="idle" class="prompt-display is-idle">
             Tap Roll to start
           </div>
         </div>
@@ -199,7 +230,16 @@ onUnmounted(() => {
       <footer class="bottom-dock">
         <button type="button" class="btn-history" @click="isHistoryOpen = true">
           <span>Already Rolled</span>
-          <span class="history-badge">{{ rolledCount }}</span>
+          <span
+            :key="`${rolledCount}-${badgeAnim}`"
+            class="history-badge"
+            :class="{
+              'is-bumped': badgeAnim === 'bump',
+              'is-reset-drop': badgeAnim === 'reset',
+            }"
+          >
+            {{ rolledCount }}
+          </span>
         </button>
 
         <button

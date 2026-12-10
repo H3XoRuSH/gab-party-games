@@ -87,8 +87,13 @@ const state = reactive<PersistedState>(loadInitialState())
 const isHidden = ref(false)
 const isHistoryOpen = ref(false)
 const isResetConfirming = ref(false)
+const isResetting = ref(false)
+const dealSeq = ref(0)
+const hideSeq = ref(0)
+const badgeAnim = ref<'none' | 'bump' | 'reset'>('none')
 
 let resetConfirmTimer: ReturnType<typeof setTimeout> | null = null
+let resetAnimTimer: ReturnType<typeof setTimeout> | null = null
 
 function saveState(): void {
   try {
@@ -162,11 +167,29 @@ function cancelResetConfirm(): void {
   isResetConfirming.value = false
 }
 
+function clearResetAnim(): void {
+  if (resetAnimTimer !== null) {
+    clearTimeout(resetAnimTimer)
+    resetAnimTimer = null
+  }
+  isResetting.value = false
+}
+
+function triggerResetSweep(): void {
+  clearResetAnim()
+  isResetting.value = true
+  resetAnimTimer = setTimeout(() => {
+    resetAnimTimer = null
+    isResetting.value = false
+  }, 380)
+}
+
 function rollWord(): void {
   const remaining = activeRemaining.value
   if (remaining.length === 0) return
 
   cancelResetConfirm()
+  clearResetAnim()
   isHidden.value = false
 
   const chosen = remaining[secureRandomInt(remaining.length)]
@@ -174,6 +197,8 @@ function rollWord(): void {
 
   state.datasets[state.activeDataset].rolled.push(chosen)
   state.datasets[state.activeDataset].currentWord = chosen
+  dealSeq.value += 1
+  badgeAnim.value = 'bump'
   vibrate(12)
   saveState()
 }
@@ -191,6 +216,8 @@ function handleResetClick(): void {
   state.datasets[state.activeDataset].rolled = []
   state.datasets[state.activeDataset].currentWord = null
   isHidden.value = false
+  badgeAnim.value = 'reset'
+  triggerResetSweep()
   vibrate(25)
   saveState()
 }
@@ -198,15 +225,19 @@ function handleResetClick(): void {
 function switchDataset(nextKey: DatasetKey): void {
   if (nextKey === state.activeDataset) return
   cancelResetConfirm()
+  clearResetAnim()
   isHistoryOpen.value = false
   state.activeDataset = nextKey
   isHidden.value = false
+  badgeAnim.value = 'none'
+  hideSeq.value += 1
   saveState()
 }
 
 function toggleHide(): void {
   if (!activeState.value.currentWord) return
   isHidden.value = !isHidden.value
+  hideSeq.value += 1
 }
 
 function toggleHighlight(): void {
@@ -243,6 +274,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   cancelResetConfirm()
+  clearResetAnim()
   document.removeEventListener('keydown', handleKeydown)
 })
 </script>
@@ -298,7 +330,7 @@ onUnmounted(() => {
       </div>
 
       <!-- Main Card Deck -->
-      <section class="stage-card">
+      <section class="stage-card" :class="{ 'is-resetting': isResetting }">
         <div class="progress-track" aria-hidden="true">
           <div class="progress-fill" :style="{ transform: `scaleX(${progressPercent / 100})` }" />
         </div>
@@ -310,15 +342,17 @@ onUnmounted(() => {
         <div class="word-viewport" aria-live="polite">
           <div
             v-if="activeState.currentWord && isHidden"
-            class="word-display is-hidden"
+            :key="`hidden-${hideSeq}`"
+            class="word-display is-hidden is-hide-flip"
             aria-label="Word hidden"
           >
             <span aria-hidden="true">&bull;&bull;&bull;&bull;&bull;&bull;</span>
           </div>
           <div
             v-else-if="activeState.currentWord"
+            :key="`${state.activeDataset}-${dealSeq}-${hideSeq}`"
             class="word-display"
-            :class="wordSizeClass"
+            :class="[wordSizeClass, { 'is-dealing': dealSeq > 0, 'is-hide-flip': dealSeq === 0 && hideSeq > 0 }]"
             :aria-label="state.highlightPBM ? activeState.currentWord : undefined"
           >
             <template v-if="state.highlightPBM">
@@ -331,10 +365,10 @@ onUnmounted(() => {
             </template>
             <template v-else>{{ activeState.currentWord }}</template>
           </div>
-          <div v-else-if="isAllDone" class="word-display is-done">
+          <div v-else-if="isAllDone" key="done" class="word-display is-done">
             All words rolled! Tap Reset to play again.
           </div>
-          <div v-else class="word-display is-idle">
+          <div v-else key="idle" class="word-display is-idle">
             Tap Roll to start!
           </div>
         </div>
@@ -364,7 +398,16 @@ onUnmounted(() => {
       <footer class="bottom-dock">
         <button type="button" class="btn-history" @click="isHistoryOpen = true">
           <span>Already Rolled</span>
-          <span class="history-badge">{{ activeRolledCount }}</span>
+          <span
+            :key="`${state.activeDataset}-${activeRolledCount}-${badgeAnim}`"
+            class="history-badge"
+            :class="{
+              'is-bumped': badgeAnim === 'bump',
+              'is-reset-drop': badgeAnim === 'reset',
+            }"
+          >
+            {{ activeRolledCount }}
+          </span>
         </button>
 
         <button

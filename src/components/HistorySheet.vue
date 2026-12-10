@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, useId, watch } from 'vue'
+import { prefersReducedMotion } from '../utils/transition'
 
 interface Props {
   open: boolean
@@ -17,9 +18,42 @@ const emit = defineEmits<{
   close: []
 }>()
 
+const CLOSE_FALLBACK_MS = 380
+
 const titleId = useId()
 const dialogRef = ref<HTMLDialogElement | null>(null)
+const isRendered = ref(props.open)
+const sheetPhase = ref<'closed' | 'opening' | 'open' | 'closing'>(props.open ? 'open' : 'closed')
 let previousActiveElement: HTMLElement | null = null
+let closeTimer: ReturnType<typeof setTimeout> | null = null
+let openRafA: number | null = null
+let openRafB: number | null = null
+
+function clearPendingAnimation(): void {
+  if (closeTimer !== null) {
+    clearTimeout(closeTimer)
+    closeTimer = null
+  }
+  if (openRafA !== null) {
+    cancelAnimationFrame(openRafA)
+    openRafA = null
+  }
+  if (openRafB !== null) {
+    cancelAnimationFrame(openRafB)
+    openRafB = null
+  }
+}
+
+function finalizeClose(): void {
+  const dialog = dialogRef.value
+  if (dialog?.open) {
+    dialog.close()
+  }
+  isRendered.value = false
+  sheetPhase.value = 'closed'
+  previousActiveElement?.focus()
+  previousActiveElement = null
+}
 
 const reversedItems = computed(() => {
   const total = props.items.length
@@ -34,21 +68,65 @@ const reversedItems = computed(() => {
 })
 
 async function syncDialog(isOpen: boolean): Promise<void> {
+  clearPendingAnimation()
+
   if (isOpen) {
-    previousActiveElement =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null
+    if (!isRendered.value) {
+      previousActiveElement =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null
+    }
+    isRendered.value = true
+    const reduced = prefersReducedMotion()
+    sheetPhase.value = reduced ? 'open' : 'opening'
     await nextTick()
     const dialog = dialogRef.value
     if (dialog && !dialog.open) {
       dialog.showModal()
     }
-  } else {
-    const dialog = dialogRef.value
-    if (dialog?.open) {
-      dialog.close()
+    if (!reduced) {
+      openRafA = requestAnimationFrame(() => {
+        openRafA = null
+        openRafB = requestAnimationFrame(() => {
+          openRafB = null
+          if (props.open) {
+            sheetPhase.value = 'open'
+          }
+        })
+      })
     }
-    previousActiveElement?.focus()
-    previousActiveElement = null
+  } else {
+    if (!isRendered.value) {
+      finalizeClose()
+      return
+    }
+    if (prefersReducedMotion()) {
+      finalizeClose()
+      return
+    }
+    sheetPhase.value = 'closing'
+    closeTimer = setTimeout(() => {
+      closeTimer = null
+      if (!props.open && sheetPhase.value === 'closing') {
+        finalizeClose()
+      }
+    }, CLOSE_FALLBACK_MS)
+  }
+}
+
+function handleDialogTransitionEnd(event: TransitionEvent): void {
+  if (
+    sheetPhase.value === 'closing' &&
+    !props.open &&
+    event.target === dialogRef.value &&
+    event.propertyName === 'transform'
+  ) {
+    clearPendingAnimation()
+    openRafA = requestAnimationFrame(() => {
+      openRafA = null
+      if (!props.open && sheetPhase.value === 'closing') {
+        finalizeClose()
+      }
+    })
   }
 }
 
@@ -72,6 +150,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  clearPendingAnimation()
   if (dialogRef.value?.open) {
     dialogRef.value.close()
   }
@@ -82,11 +161,17 @@ onUnmounted(() => {
   <dialog
     ref="dialogRef"
     class="history-sheet"
+    :class="{
+      'is-opening': sheetPhase === 'opening',
+      'is-open': sheetPhase === 'open',
+      'is-closing': sheetPhase === 'closing',
+    }"
     :aria-labelledby="titleId"
     @cancel.prevent="emit('close')"
     @click="handleBackdropClick"
+    @transitionend="handleDialogTransitionEnd"
   >
-    <div v-if="open" class="sheet-inner">
+    <div v-if="isRendered" class="sheet-inner">
       <div class="sheet-handle" aria-hidden="true" />
       <div class="sheet-header">
         <h2 :id="titleId" class="sheet-title">{{ title }}</h2>
@@ -109,13 +194,14 @@ onUnmounted(() => {
           :class="layout === 'list' ? 'layout-list' : 'layout-wrap'"
         >
           <li
-            v-for="entry in reversedItems"
+            v-for="(entry, idx) in reversedItems"
             :key="entry.num"
             class="history-item"
             :class="{
               'is-latest': entry.isLatest,
               'item-list': layout === 'list',
             }"
+            :style="{ '--item-idx': Math.min(idx, 9) }"
           >
             <span class="history-num">#{{ entry.num }}</span>
             <span>{{ entry.label }}</span>
@@ -140,6 +226,9 @@ onUnmounted(() => {
   border-bottom: 0;
   border-radius: 20px 20px 0 0;
   padding: 0;
+  transform: translateY(100%);
+  opacity: 0.96;
+  will-change: transform, opacity;
 }
 
 .history-sheet[open] {
@@ -147,8 +236,34 @@ onUnmounted(() => {
   flex-direction: column;
 }
 
+.history-sheet.is-open {
+  transform: translateY(0);
+  opacity: 1;
+  transition:
+    transform 280ms var(--ease-deal),
+    opacity 180ms ease;
+}
+
+.history-sheet.is-closing {
+  transform: translateY(100%);
+  opacity: 0.92;
+  transition:
+    transform 190ms var(--ease-tuck),
+    opacity 160ms ease;
+}
+
 .history-sheet::backdrop {
+  background: rgba(8, 7, 6, 0);
+  transition: background-color 220ms ease;
+}
+
+.history-sheet.is-open::backdrop {
   background: rgba(8, 7, 6, 0.72);
+}
+
+.history-sheet.is-closing::backdrop {
+  background: rgba(8, 7, 6, 0);
+  transition: background-color 180ms ease;
 }
 
 .sheet-inner {
@@ -194,6 +309,12 @@ onUnmounted(() => {
   font-size: 0.82rem;
   font-weight: 700;
   cursor: pointer;
+  transition: background-color 140ms ease, transform 120ms var(--ease-snap);
+}
+
+.sheet-close:active {
+  background: var(--surface-hover);
+  transform: scale(0.96);
 }
 
 .sheet-body {
@@ -267,5 +388,51 @@ onUnmounted(() => {
 
 .history-item.item-list .history-num {
   font-size: 0.74rem;
+}
+
+.history-sheet.is-open .history-item {
+  animation: discard-chip-fan 240ms var(--ease-deal) calc(50ms + var(--item-idx, 0) * 22ms) both;
+}
+
+@keyframes discard-chip-fan {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .history-sheet {
+    transform: none;
+    opacity: 0;
+  }
+
+  .history-sheet.is-open {
+    transform: none;
+    opacity: 1;
+    transition: opacity 120ms linear;
+  }
+
+  .history-sheet.is-closing {
+    transform: none;
+    opacity: 0;
+    transition: opacity 100ms linear;
+  }
+
+  .history-sheet.is-open .history-item {
+    animation: none;
+  }
+
+  .sheet-close {
+    transition: background-color 120ms linear;
+  }
+
+  .sheet-close:active {
+    transform: none;
+  }
 }
 </style>

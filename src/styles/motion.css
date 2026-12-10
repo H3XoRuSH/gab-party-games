@@ -1,0 +1,323 @@
+/* Shared motion language: Tactile Tabletop Deck */
+
+:root {
+  --ease-deal: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-tuck: cubic-bezier(0.4, 0, 1, 1);
+  --ease-snap: cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+
+/* ==========================================================================
+   1. Route Transitions (Calm Symmetrical Slide + Fade)
+   ========================================================================== */
+
+.route-to-game-leave-active {
+  transition:
+    transform 160ms var(--ease-tuck),
+    opacity 160ms ease;
+}
+
+.route-to-game-leave-to {
+  opacity: 0;
+  transform: translateX(-14px);
+}
+
+.route-to-game-enter-active {
+  transition:
+    transform 280ms var(--ease-deal),
+    opacity 240ms ease;
+}
+
+.route-to-game-enter-from {
+  opacity: 0;
+  transform: translateX(18px);
+}
+
+.route-to-home-leave-active {
+  transition:
+    transform 150ms var(--ease-tuck),
+    opacity 150ms ease;
+}
+
+.route-to-home-leave-to {
+  opacity: 0;
+  transform: translateX(16px);
+}
+
+.route-to-home-enter-active {
+  transition:
+    transform 240ms var(--ease-deal),
+    opacity 200ms ease;
+}
+
+.route-to-home-enter-from {
+  opacity: 0;
+  transform: translateX(-14px);
+}
+
+/* ==========================================================================
+   2. Tactile Button Transitions (Back, History, Roll)
+   ========================================================================== */
+
+.btn-back,
+.btn-history,
+.btn-roll,
+.chip-btn,
+.round-btn,
+.tab-btn {
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    transform 120ms var(--ease-snap),
+    box-shadow 120ms var(--ease-snap);
+}
+
+.btn-back:active {
+  transform: translateX(-2px);
+}
+
+.btn-history:active {
+  transform: scale(0.985);
+}
+
+/* ==========================================================================
+   3. Reset: Stage 1 Armed Detent (No Timer Bar, Stable Width)
+   ========================================================================== */
+
+.btn-reset {
+  min-width: 92px;
+  text-align: center;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    opacity 140ms ease;
+}
+
+.btn-reset.is-confirming {
+  animation: reset-arm-detent 220ms var(--ease-snap);
+}
+
+@keyframes reset-arm-detent {
+  0% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-3px);
+  }
+  55% {
+    transform: translateX(3px);
+  }
+  80% {
+    transform: translateX(-1.5px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+/* ==========================================================================
+   4. Reset: Stage 2 Deck Riffle-Sweep (Table Clear & Re-Stack)
+   ========================================================================== */
+
+.stage-card.is-resetting {
+  animation: deck-riffle-settle 340ms var(--ease-deal);
+}
+
+.stage-card.is-resetting::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    108deg,
+    transparent 16%,
+    var(--accent, var(--ink)) 50%,
+    transparent 84%
+  );
+  opacity: 0;
+  transform: translateX(100%);
+  animation: deck-sweep-wipe 340ms cubic-bezier(0.25, 0.85, 0.35, 1) forwards;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.stage-card.is-resetting .prompt-display.is-idle,
+.stage-card.is-resetting .word-display.is-idle {
+  animation: idle-settle-in 240ms var(--ease-deal) both;
+}
+
+@keyframes deck-riffle-settle {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  30% {
+    transform: translateY(-4px) scale(0.992);
+  }
+  68% {
+    transform: translateY(1px) scale(1.002);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes deck-sweep-wipe {
+  0% {
+    transform: translateX(100%);
+    opacity: 0.22;
+  }
+  65% {
+    opacity: 0.18;
+  }
+  100% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+}
+
+@keyframes idle-settle-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ==========================================================================
+   5. In-Game Card Deal Snap, Neutral Badge Tick & Pinoy Henyo Tama Stamp
+   ========================================================================== */
+
+.is-dealing {
+  animation: card-deal-snap 220ms var(--ease-deal) both;
+}
+
+@keyframes card-deal-snap {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.955) rotate(-0.75deg);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+}
+
+.is-hide-flip {
+  animation: card-conceal-flip 170ms var(--ease-deal) both;
+}
+
+@keyframes card-conceal-flip {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.history-badge.is-bumped {
+  animation: badge-tick 180ms var(--ease-deal);
+}
+
+.history-badge.is-reset-drop {
+  animation: badge-reset-drop 240ms var(--ease-deal);
+}
+
+@keyframes badge-tick {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes badge-reset-drop {
+  0% {
+    transform: translateY(-3px) scale(0.9);
+    opacity: 0.5;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+.solved-pill {
+  animation: stamp-tama 250ms var(--ease-deal) both;
+}
+
+@keyframes stamp-tama {
+  from {
+    opacity: 0;
+    transform: scale(1.28) rotate(-4deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+/* ==========================================================================
+   6. Reduced Motion — Preserve Meaning & Feedback Without Spatial Motion
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .route-to-game-leave-active,
+  .route-to-game-enter-active,
+  .route-to-home-leave-active,
+  .route-to-home-enter-active {
+    transition: opacity 120ms linear;
+  }
+
+  .route-to-game-leave-to,
+  .route-to-game-enter-from,
+  .route-to-home-leave-to,
+  .route-to-home-enter-from {
+    transform: none;
+  }
+
+  .btn-reset.is-confirming,
+  .stage-card.is-resetting,
+  .stage-card.is-resetting .prompt-display.is-idle,
+  .stage-card.is-resetting .word-display.is-idle,
+  .is-dealing,
+  .is-hide-flip,
+  .history-badge.is-bumped,
+  .history-badge.is-reset-drop,
+  .solved-pill {
+    animation: none;
+  }
+
+  .stage-card.is-resetting::after {
+    display: none;
+    animation: none;
+  }
+
+  .btn-back,
+  .btn-history,
+  .btn-roll,
+  .btn-reset,
+  .chip-btn,
+  .round-btn,
+  .tab-btn {
+    transition:
+      background-color 120ms linear,
+      border-color 120ms linear,
+      color 120ms linear,
+      opacity 120ms linear;
+  }
+
+  .btn-back:active,
+  .btn-history:active {
+    transform: none;
+  }
+}

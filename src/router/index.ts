@@ -1,5 +1,10 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
+import {
+  beginToGameTransition,
+  beginToHomeTransition,
+  resetNavigationDirection,
+} from '../utils/transition'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -52,8 +57,31 @@ const router = createRouter({
   routes,
 })
 
+router.beforeEach((to, from) => {
+  if (from.matched.length === 0) {
+    resetNavigationDirection()
+    return true
+  }
+
+  if (to.path === from.path) {
+    return true
+  }
+
+  if (from.name !== 'home' && to.name === 'home') {
+    beginToHomeTransition(from.path)
+    return true
+  }
+
+  beginToGameTransition()
+  return true
+})
+
 router.afterEach((to) => {
   document.title = to.meta.title ?? 'Gab Party Games'
+})
+
+router.onError(() => {
+  resetNavigationDirection()
 })
 
 export default router

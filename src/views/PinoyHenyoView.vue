@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router'
 import HistorySheet from '../components/HistorySheet.vue'
 import wordsRaw from '../data/pinoy-henyo/words.txt?raw'
 import { parseLineList, secureRandomInt, vibrate } from '../utils/game'
+import { prefersReducedMotion } from '../utils/transition'
 
 interface RolledEntry {
   word: string
@@ -88,13 +89,23 @@ const state = reactive<PersistedState>(loadInitialState())
 const isHidden = ref(false)
 const isHistoryOpen = ref(false)
 const isForeheadOpen = ref(false)
+const isForeheadRendered = ref(false)
+const foreheadPhase = ref<'closed' | 'opening' | 'open' | 'closing'>('closed')
 const isForeheadRotated = ref(false)
 const isResetConfirming = ref(false)
+const isResetting = ref(false)
+const dealSeq = ref(0)
+const hideSeq = ref(0)
+const badgeAnim = ref<'none' | 'bump' | 'reset'>('none')
 const isPortrait = ref(
   typeof window !== 'undefined' ? window.innerHeight >= window.innerWidth : true,
 )
 const foreheadDialogRef = ref<HTMLDialogElement | null>(null)
 let previousForeheadFocus: HTMLElement | null = null
+let resetAnimTimer: ReturnType<typeof setTimeout> | null = null
+let foreheadCloseTimer: ReturnType<typeof setTimeout> | null = null
+let foreheadRafA: number | null = null
+let foreheadRafB: number | null = null
 
 // Round stopwatch state
 const elapsedMs = ref(0)
@@ -297,11 +308,56 @@ function cancelResetConfirm(): void {
   isResetConfirming.value = false
 }
 
+function clearResetAnim(): void {
+  if (resetAnimTimer !== null) {
+    clearTimeout(resetAnimTimer)
+    resetAnimTimer = null
+  }
+  isResetting.value = false
+}
+
+function triggerResetSweep(): void {
+  clearResetAnim()
+  isResetting.value = true
+  resetAnimTimer = setTimeout(() => {
+    resetAnimTimer = null
+    isResetting.value = false
+  }, 380)
+}
+
+function clearForeheadAnim(): void {
+  if (foreheadCloseTimer !== null) {
+    clearTimeout(foreheadCloseTimer)
+    foreheadCloseTimer = null
+  }
+  if (foreheadRafA !== null) {
+    cancelAnimationFrame(foreheadRafA)
+    foreheadRafA = null
+  }
+  if (foreheadRafB !== null) {
+    cancelAnimationFrame(foreheadRafB)
+    foreheadRafB = null
+  }
+}
+
+function finalizeForeheadClose(): void {
+  const dialog = foreheadDialogRef.value
+  if (dialog?.open) {
+    dialog.close()
+  }
+  isForeheadRendered.value = false
+  foreheadPhase.value = 'closed'
+  previousForeheadFocus?.focus()
+  previousForeheadFocus = null
+  void releaseWakeLock()
+}
+
 function rollWord(): void {
   const pool = remaining.value
   if (pool.length === 0) return
 
   cancelResetConfirm()
+  clearResetAnim()
   resetRoundTimer()
   isHidden.value = false
 
@@ -314,6 +370,8 @@ function rollWord(): void {
     solvedMs: null,
   })
   state.currentWord = chosen
+  dealSeq.value += 1
+  badgeAnim.value = 'bump'
   vibrate(12)
   saveState()
 }
@@ -333,6 +391,8 @@ function handleResetClick(): void {
   isForeheadOpen.value = false
   state.rolled = []
   state.currentWord = null
+  badgeAnim.value = 'reset'
+  triggerResetSweep()
   vibrate(25)
   saveState()
 }
@@ -340,6 +400,7 @@ function handleResetClick(): void {
 function toggleHide(): void {
   if (!currentEntry.value) return
   isHidden.value = !isHidden.value
+  hideSeq.value += 1
 }
 
 function openForehead(): void {
@@ -445,25 +506,64 @@ function handleKeydown(event: KeyboardEvent): void {
 }
 
 watch(isForeheadOpen, async (open) => {
+  clearForeheadAnim()
+
   if (open) {
-    previousForeheadFocus =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null
+    if (!isForeheadRendered.value) {
+      previousForeheadFocus =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null
+    }
+    isForeheadRendered.value = true
+    const reduced = prefersReducedMotion()
+    foreheadPhase.value = reduced ? 'open' : 'opening'
     await nextTick()
     const dialog = foreheadDialogRef.value
     if (dialog && !dialog.open) {
       dialog.showModal()
     }
     void acquireWakeLock()
-  } else {
-    const dialog = foreheadDialogRef.value
-    if (dialog?.open) {
-      dialog.close()
+    if (!reduced) {
+      foreheadRafA = requestAnimationFrame(() => {
+        foreheadRafA = null
+        foreheadRafB = requestAnimationFrame(() => {
+          foreheadRafB = null
+          if (isForeheadOpen.value) {
+            foreheadPhase.value = 'open'
+          }
+        })
+      })
     }
-    previousForeheadFocus?.focus()
-    previousForeheadFocus = null
-    void releaseWakeLock()
+  } else {
+    if (!isForeheadRendered.value || prefersReducedMotion()) {
+      finalizeForeheadClose()
+      return
+    }
+    foreheadPhase.value = 'closing'
+    foreheadCloseTimer = setTimeout(() => {
+      foreheadCloseTimer = null
+      if (!isForeheadOpen.value && foreheadPhase.value === 'closing') {
+        finalizeForeheadClose()
+      }
+    }, 340)
   }
 })
+
+function handleForeheadTransitionEnd(event: TransitionEvent): void {
+  if (
+    foreheadPhase.value === 'closing' &&
+    !isForeheadOpen.value &&
+    event.target === foreheadDialogRef.value &&
+    event.propertyName === 'transform'
+  ) {
+    clearForeheadAnim()
+    foreheadRafA = requestAnimationFrame(() => {
+      foreheadRafA = null
+      if (!isForeheadOpen.value && foreheadPhase.value === 'closing') {
+        finalizeForeheadClose()
+      }
+    })
+  }
+}
 
 onMounted(() => {
   saveState()
@@ -475,6 +575,8 @@ onMounted(() => {
 
 onUnmounted(() => {
   cancelResetConfirm()
+  clearResetAnim()
+  clearForeheadAnim()
   stopTimerLoop()
   if (foreheadDialogRef.value?.open) {
     foreheadDialogRef.value.close()
@@ -513,7 +615,10 @@ onUnmounted(() => {
       </header>
 
       <!-- Main Word Card -->
-      <section class="stage-card" :class="{ 'is-solved': currentEntry?.solved }">
+      <section
+        class="stage-card"
+        :class="{ 'is-solved': currentEntry?.solved, 'is-resetting': isResetting }"
+      >
         <div class="progress-track" aria-hidden="true">
           <div class="progress-fill" :style="{ transform: `scaleX(${progressPercent / 100})` }" />
         </div>
@@ -525,23 +630,28 @@ onUnmounted(() => {
         <div class="word-viewport" aria-live="polite">
           <div
             v-if="currentEntry && isHidden"
-            class="word-display is-hidden"
+            :key="`hidden-${hideSeq}`"
+            class="word-display is-hidden is-hide-flip"
             aria-label="Word hidden"
           >
             <span aria-hidden="true">&bull;&bull;&bull;&bull;&bull;&bull;</span>
           </div>
-          <div v-else-if="currentEntry" class="word-stack">
-            <div class="word-display" :class="wordSizeClass">
+          <div v-else-if="currentEntry" key="word-stack" class="word-stack">
+            <div
+              :key="`word-${dealSeq}-${hideSeq}`"
+              class="word-display"
+              :class="[wordSizeClass, { 'is-dealing': dealSeq > 0, 'is-hide-flip': dealSeq === 0 && hideSeq > 0 }]"
+            >
               {{ currentEntry.word }}
             </div>
             <div v-if="currentEntry.solved" class="solved-pill">
               Tama!<template v-if="currentEntry.solvedMs !== null"> &middot; {{ formattedTimer }}</template>
             </div>
           </div>
-          <div v-else-if="isAllDone" class="word-display is-done">
+          <div v-else-if="isAllDone" key="done" class="word-display is-done">
             All words rolled! Tap Reset to play again.
           </div>
-          <div v-else class="word-display is-idle">
+          <div v-else key="idle" class="word-display is-idle">
             Tap Roll to start!
           </div>
         </div>
@@ -614,7 +724,16 @@ onUnmounted(() => {
       <footer class="bottom-dock">
         <button type="button" class="btn-history" @click="isHistoryOpen = true">
           <span>Already Rolled</span>
-          <span class="history-badge">{{ rolledCount }}</span>
+          <span
+            :key="`${rolledCount}-${badgeAnim}`"
+            class="history-badge"
+            :class="{
+              'is-bumped': badgeAnim === 'bump',
+              'is-reset-drop': badgeAnim === 'reset',
+            }"
+          >
+            {{ rolledCount }}
+          </span>
         </button>
 
         <button
@@ -632,11 +751,17 @@ onUnmounted(() => {
     <dialog
       ref="foreheadDialogRef"
       class="forehead-backdrop"
+      :class="{
+        'is-opening': foreheadPhase === 'opening',
+        'is-open': foreheadPhase === 'open',
+        'is-closing': foreheadPhase === 'closing',
+      }"
       aria-label="Pinoy Henyo Forehead Mode"
       @cancel.prevent="closeForehead"
+      @transitionend="handleForeheadTransitionEnd"
     >
       <div
-        v-if="isForeheadOpen && currentEntry"
+        v-if="isForeheadRendered && currentEntry"
         class="forehead-stage"
         :class="{
           'is-rotated': shouldRotateForehead,
@@ -662,7 +787,11 @@ onUnmounted(() => {
         </header>
 
         <div class="forehead-center">
-          <div class="forehead-word" :class="foreheadWordSizeClass">
+          <div
+            :key="dealSeq"
+            class="forehead-word"
+            :class="[foreheadWordSizeClass, { 'is-dealing': dealSeq > 0 }]"
+          >
             {{ currentEntry.word }}
           </div>
           <div
@@ -1208,10 +1337,39 @@ onUnmounted(() => {
   border: 0;
   background: var(--bg);
   color: var(--ink);
+  opacity: 0;
+  transform: scale(0.95);
+  will-change: opacity, transform;
+}
+
+.forehead-backdrop.is-open {
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity 200ms ease,
+    transform 240ms var(--ease-deal);
+}
+
+.forehead-backdrop.is-closing {
+  opacity: 0;
+  transform: scale(0.96);
+  transition:
+    opacity 150ms ease,
+    transform 160ms var(--ease-tuck);
 }
 
 .forehead-backdrop::backdrop {
   background: var(--bg);
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.forehead-backdrop.is-open::backdrop {
+  opacity: 1;
+}
+
+.forehead-backdrop.is-closing::backdrop {
+  opacity: 0;
 }
 
 .forehead-stage {
@@ -1402,8 +1560,23 @@ onUnmounted(() => {
 @media (prefers-reduced-motion: reduce) {
   .stage-card,
   .progress-fill,
-  .forehead-stage {
+  .forehead-stage,
+  .forehead-backdrop {
     transition: none;
+  }
+
+  .forehead-backdrop {
+    transform: none;
+  }
+
+  .forehead-backdrop.is-open {
+    transform: none;
+    transition: opacity 120ms linear;
+  }
+
+  .forehead-backdrop.is-closing {
+    transform: none;
+    transition: opacity 100ms linear;
   }
 }
 </style>

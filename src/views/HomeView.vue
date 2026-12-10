@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
+import { transitionState } from '../utils/transition'
 
 interface GameEntry {
   readonly number: string
@@ -76,12 +77,23 @@ onUnmounted(() => {
         <span></span>
       </div>
 
-      <nav class="game-list" aria-label="Game list">
+      <nav
+        class="game-list"
+        :class="{ 'is-returning': transitionState.returnedFromGame }"
+        aria-label="Game list"
+      >
         <RouterLink
-          v-for="game in GAMES"
+          v-for="(game, index) in GAMES"
           :key="game.to"
           class="game-row"
-          :class="game.rowClass"
+          :class="[
+            game.rowClass,
+            {
+              'is-last-played':
+                transitionState.returnedFromGame && transitionState.lastGamePath === game.to,
+            },
+          ]"
+          :style="{ '--row-index': index }"
           :to="game.to"
         >
           <span class="row-num">
@@ -167,6 +179,37 @@ onUnmounted(() => {
 .game-list {
   display: flex;
   flex-direction: column;
+}
+
+.game-list.is-returning .game-row {
+  animation: row-index-fan 230ms var(--ease-deal) calc(var(--row-index, 0) * 32ms) both;
+}
+
+.game-row.is-last-played .swatch {
+  animation: swatch-return-pulse 460ms var(--ease-deal) 120ms both;
+}
+
+@keyframes row-index-fan {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes swatch-return-pulse {
+  0% {
+    transform: scale(1);
+  }
+  38% {
+    transform: scale(1.75);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 .game-row {
@@ -414,6 +457,11 @@ onUnmounted(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .game-list.is-returning .game-row,
+  .game-row.is-last-played .swatch {
+    animation: none;
+  }
+
   .game-row,
   .row-arrow,
   .kofi-link,
