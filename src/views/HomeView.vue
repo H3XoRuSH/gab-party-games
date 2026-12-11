@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
+import LiquidSilkCanvas from '../components/LiquidSilkCanvas.vue'
 import { transitionState } from '../utils/transition'
 import { CARD_ART, type GameArtId } from '../data/cardArt'
 
@@ -57,6 +58,7 @@ const GAMES: readonly GameEntry[] = [
 ]
 
 const router = useRouter()
+const backdropFallback = ref(false)
 
 function handleKeydown(event: KeyboardEvent): void {
   if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
@@ -79,7 +81,13 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="sheet">
+  <div class="home-stage">
+    <div class="ambient-backdrop" aria-hidden="true">
+      <LiquidSilkCanvas v-if="!backdropFallback" @fallback="backdropFallback = true" />
+      <div v-else class="ambient-grain" />
+    </div>
+
+    <div class="sheet">
     <header class="masthead">
       <h1 class="title">Gab Party Games</h1>
     </header>
@@ -111,6 +119,7 @@ onUnmounted(() => {
           :style="{ '--row-index': index }"
           :to="game.to"
         >
+          <span class="row-aurora" aria-hidden="true" />
           <span class="row-num">
             <span class="swatch" aria-hidden="true" />
             <span>{{ game.number }}</span>
@@ -160,11 +169,40 @@ onUnmounted(() => {
         <span class="kofi-arrow" aria-hidden="true">&#8599;</span>
       </a>
     </footer>
+    </div>
   </div>
 </template>
 
 <style scoped>
+.home-stage {
+  position: relative;
+  min-height: 100svh;
+  min-height: 100dvh;
+  isolation: isolate;
+}
+
+/* Always-On Neutral WebGL Liquid Silk Main Background */
+.ambient-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.ambient-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+}
+
 .sheet {
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 980px;
   min-height: 100svh;
@@ -241,6 +279,9 @@ onUnmounted(() => {
 .game-row {
   --accent: var(--ink);
 
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
   display: grid;
   grid-template-columns: 52px 1fr auto;
   grid-template-areas:
@@ -255,7 +296,94 @@ onUnmounted(() => {
   color: var(--ink);
   background: transparent;
   user-select: none;
-  transition: background-color 100ms linear, color 100ms linear;
+  transition: color 160ms ease, border-color 180ms ease;
+}
+
+/* Row-level Aurora Fill & Luminous Rim */
+.row-aurora {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    linear-gradient(
+      102deg,
+      color-mix(in srgb, var(--accent) 20%, transparent) 0%,
+      color-mix(in srgb, var(--accent) 8%, transparent) 48%,
+      color-mix(in srgb, var(--accent) 18%, transparent) 100%
+    );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 58%, transparent),
+    inset 0 1px 22px color-mix(in srgb, var(--accent) 22%, transparent);
+  transition: opacity 180ms ease-out;
+}
+
+.row-aurora::before,
+.row-aurora::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  border-radius: 50%;
+}
+
+.row-aurora::before {
+  top: -75%;
+  left: -12%;
+  width: 62%;
+  height: 250%;
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--accent) 52%, transparent) 0%,
+    color-mix(in srgb, var(--accent) 18%, transparent) 44%,
+    transparent 72%
+  );
+  filter: blur(28px);
+}
+
+.row-aurora::after {
+  top: -65%;
+  right: -10%;
+  width: 56%;
+  height: 230%;
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--accent) 38%, var(--ink) 16%) 0%,
+    color-mix(in srgb, var(--accent) 15%, transparent) 45%,
+    transparent 70%
+  );
+  filter: blur(32px);
+}
+
+@keyframes row-aurora-drift-a {
+  0% {
+    transform: translate3d(-6%, -4%, 0) scale(0.95);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(28%, 6%, 0) scale(1.1);
+    opacity: 0.98;
+  }
+  100% {
+    transform: translate3d(52%, -6%, 0) scale(0.98);
+    opacity: 0.76;
+  }
+}
+
+@keyframes row-aurora-drift-b {
+  0% {
+    transform: translate3d(6%, 5%, 0) scale(1.04);
+    opacity: 0.65;
+  }
+  50% {
+    transform: translate3d(-30%, -6%, 0) scale(0.94);
+    opacity: 0.92;
+  }
+  100% {
+    transform: translate3d(-52%, 4%, 0) scale(1.08);
+    opacity: 0.7;
+  }
 }
 
 .row-lips {
@@ -279,6 +407,8 @@ onUnmounted(() => {
 }
 
 .row-num {
+  position: relative;
+  z-index: 1;
   grid-area: num;
   display: inline-flex;
   align-items: center;
@@ -289,6 +419,7 @@ onUnmounted(() => {
   letter-spacing: 0.08em;
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
+  transition: color 160ms ease;
 }
 
 .swatch {
@@ -296,9 +427,12 @@ onUnmounted(() => {
   height: 8px;
   background: var(--accent);
   flex-shrink: 0;
+  transition: background-color 160ms ease, box-shadow 200ms ease, transform 160ms var(--ease-snap);
 }
 
 .row-stamp {
+  position: relative;
+  z-index: 1;
   grid-area: stamp;
   width: 52px;
   height: 52px;
@@ -313,8 +447,9 @@ onUnmounted(() => {
   flex-shrink: 0;
   transition:
     transform 160ms var(--ease-snap),
-    border-color 100ms linear,
-    box-shadow 160ms var(--ease-snap);
+    border-color 160ms ease,
+    background-color 180ms ease,
+    box-shadow 180ms var(--ease-snap);
 }
 
 .row-stamp-img {
@@ -326,6 +461,8 @@ onUnmounted(() => {
 }
 
 .row-title {
+  position: relative;
+  z-index: 1;
   grid-area: title;
   font-size: clamp(1.65rem, 6.4vw, 2.6rem);
   font-weight: 800;
@@ -336,39 +473,66 @@ onUnmounted(() => {
 }
 
 .row-arrow {
+  position: relative;
+  z-index: 1;
   grid-area: arrow;
   justify-self: end;
   font-family: var(--font-mono);
   font-size: 1.35rem;
   line-height: 1;
   color: var(--ink-muted);
-  transition: transform 120ms ease;
+  transition: transform 160ms var(--ease-snap), color 160ms ease;
 }
 
-/* Flat Color Inversion on Interaction */
+/* Luminous Aurora Glow on Interaction */
 .game-row:active,
 .game-row:focus-visible {
-  background: var(--accent);
-  color: var(--accent-ink);
-  outline: 2px solid transparent;
+  color: var(--ink);
+  border-bottom-color: color-mix(in srgb, var(--accent) 45%, var(--rule));
+}
+
+.game-row:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 68%, var(--ink));
   outline-offset: -2px;
 }
 
+.game-row:active .row-aurora,
+.game-row:focus-visible .row-aurora {
+  opacity: 1;
+  transition: opacity 220ms var(--ease-deal);
+}
+
+.game-row:focus-visible .row-aurora::before {
+  will-change: transform, opacity;
+  animation: row-aurora-drift-a 6.8s ease-in-out infinite alternate;
+}
+
+.game-row:focus-visible .row-aurora::after {
+  will-change: transform, opacity;
+  animation: row-aurora-drift-b 8.6s ease-in-out infinite alternate;
+}
+
 .game-row:active .row-num,
+.game-row:focus-visible .row-num {
+  color: color-mix(in srgb, var(--accent) 30%, var(--ink));
+}
+
 .game-row:active .row-arrow,
-.game-row:focus-visible .row-num,
 .game-row:focus-visible .row-arrow {
-  color: var(--accent-ink);
+  color: color-mix(in srgb, var(--accent) 45%, var(--ink));
 }
 
 .game-row:active .swatch,
 .game-row:focus-visible .swatch {
-  background: var(--accent-ink);
+  background: color-mix(in srgb, var(--accent) 65%, var(--ink));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 80%, transparent);
 }
 
 .game-row:active .row-stamp,
 .game-row:focus-visible .row-stamp {
-  border-color: var(--accent-ink);
+  border-color: color-mix(in srgb, var(--accent) 72%, var(--ink));
+  background: color-mix(in srgb, var(--accent) 14%, var(--card));
+  box-shadow: 0 6px 18px -4px color-mix(in srgb, var(--shadow-ink) 82%, transparent);
   transform: rotate(-3deg) scale(1.05);
 }
 
@@ -494,26 +658,44 @@ onUnmounted(() => {
 
 @media (hover: hover) and (pointer: fine) {
   .game-row:hover {
-    background: var(--accent);
-    color: var(--accent-ink);
+    color: var(--ink);
+    border-bottom-color: color-mix(in srgb, var(--accent) 45%, var(--rule));
   }
 
-  .game-row:hover .row-num,
+  .game-row:hover .row-aurora {
+    opacity: 1;
+    transition: opacity 220ms var(--ease-deal);
+  }
+
+  .game-row:hover .row-aurora::before {
+    will-change: transform, opacity;
+    animation: row-aurora-drift-a 6.8s ease-in-out infinite alternate;
+  }
+
+  .game-row:hover .row-aurora::after {
+    will-change: transform, opacity;
+    animation: row-aurora-drift-b 8.6s ease-in-out infinite alternate;
+  }
+
+  .game-row:hover .row-num {
+    color: color-mix(in srgb, var(--accent) 30%, var(--ink));
+  }
+
   .game-row:hover .row-arrow {
-    color: var(--accent-ink);
+    color: color-mix(in srgb, var(--accent) 45%, var(--ink));
+    transform: translateX(5px);
   }
 
   .game-row:hover .swatch {
-    background: var(--accent-ink);
+    background: color-mix(in srgb, var(--accent) 65%, var(--ink));
+    box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 80%, transparent);
   }
 
   .game-row:hover .row-stamp {
-    border-color: var(--accent-ink);
+    border-color: color-mix(in srgb, var(--accent) 72%, var(--ink));
+    background: color-mix(in srgb, var(--accent) 14%, var(--card));
+    box-shadow: 0 6px 18px -4px color-mix(in srgb, var(--shadow-ink) 82%, transparent);
     transform: rotate(-3deg) scale(1.06);
-  }
-
-  .game-row:hover .row-arrow {
-    transform: translateX(4px);
   }
 
   .kofi-link:hover {
@@ -531,19 +713,37 @@ onUnmounted(() => {
   }
 }
 
+@media (hover: none) and (pointer: coarse) {
+  .row-aurora::before,
+  .row-aurora::after {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .game-list.is-returning .game-row,
-  .game-row.is-last-played .swatch {
+  .game-row.is-last-played .swatch,
+  .game-row:hover .row-aurora::before,
+  .game-row:hover .row-aurora::after,
+  .game-row:focus-visible .row-aurora::before,
+  .game-row:focus-visible .row-aurora::after {
     animation: none;
+    will-change: auto;
+  }
+
+  .row-aurora {
+    transition: opacity 120ms linear;
   }
 
   .game-row,
+  .row-num,
   .row-arrow,
   .row-stamp,
+  .swatch,
   .kofi-link,
   .kofi-icon,
   .kofi-arrow {
-    transition: none;
+    transition: color 120ms linear, border-color 120ms linear, background-color 120ms linear, opacity 120ms linear;
   }
 
   .game-row:hover .row-arrow,

@@ -54,6 +54,39 @@
   transform: translateX(-14px);
 }
 
+/* Keep fixed backdrop locked to viewport during Home route transitions */
+.home-stage.route-to-game-leave-active {
+  transition: opacity 160ms ease;
+}
+
+.home-stage.route-to-game-leave-to {
+  transform: none;
+}
+
+.home-stage.route-to-game-leave-active .sheet {
+  transition: transform 160ms var(--ease-tuck);
+}
+
+.home-stage.route-to-game-leave-to .sheet {
+  transform: translateX(-14px);
+}
+
+.home-stage.route-to-home-enter-active {
+  transition: opacity 200ms ease;
+}
+
+.home-stage.route-to-home-enter-from {
+  transform: none;
+}
+
+.home-stage.route-to-home-enter-active .sheet {
+  transition: transform 240ms var(--ease-deal);
+}
+
+.home-stage.route-to-home-enter-from .sheet {
+  transform: translateX(-14px);
+}
+
 /* ==========================================================================
    2. Tactile Button Transitions (Back, History, Roll)
    ========================================================================== */
@@ -286,7 +319,9 @@
   .route-to-game-leave-to,
   .route-to-game-enter-from,
   .route-to-home-leave-to,
-  .route-to-home-enter-from {
+  .route-to-home-enter-from,
+  .home-stage.route-to-game-leave-to .sheet,
+  .home-stage.route-to-home-enter-from .sheet {
     transform: none;
   }
 
