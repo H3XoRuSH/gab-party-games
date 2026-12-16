@@ -60,6 +60,14 @@ const GAMES: readonly GameEntry[] = [
 const router = useRouter()
 const backdropFallback = ref(false)
 
+function stampMaskStyle(artId: GameArtId) {
+  const url = `url("${CARD_ART[artId].src}")`
+  return {
+    maskImage: url,
+    WebkitMaskImage: url,
+  }
+}
+
 function handleKeydown(event: KeyboardEvent): void {
   if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
   const target = event.target as HTMLElement | null
@@ -125,15 +133,7 @@ onUnmounted(() => {
             <span>{{ game.number }}</span>
           </span>
           <span class="row-stamp" aria-hidden="true">
-            <img
-              class="row-stamp-img"
-              :src="CARD_ART[game.artId].src"
-              alt=""
-              width="512"
-              height="512"
-              decoding="async"
-              draggable="false"
-            />
+            <span class="row-stamp-img" :style="stampMaskStyle(game.artId)" />
           </span>
           <span class="row-title">{{ game.title }}</span>
           <span class="row-arrow" aria-hidden="true">&rarr;</span>
@@ -455,8 +455,14 @@ onUnmounted(() => {
 .row-stamp-img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  mix-blend-mode: lighten;
+  background-color: color-mix(in srgb, var(--accent) 84%, var(--ink));
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+  -webkit-mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  transition: background-color 160ms ease;
   pointer-events: none;
 }
 

@@ -39,6 +39,10 @@ npm run dev
 - **Prompts**: Edit the `.txt` files in `src/data/` (one entry per line).
 - **New games**: Add a view in `src/views/`, register its route in `src/router/index.ts`, list it in `src/views/HomeView.vue`, and add its slug to `STATIC_ROUTES` in `vite.config.ts`.
 
+## Credits
+
+Game icons by [Lorc](https://lorcblog.blogspot.com/) and [Delapouite](https://delapouite.com/) via [Game-icons.net](https://game-icons.net/), licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+
 ## Contributing & Support
 
 Issues and pull requests are welcome. If you enjoy the games, you can [buy me a coffee on Ko-fi](https://ko-fi.com/gabsamonte).

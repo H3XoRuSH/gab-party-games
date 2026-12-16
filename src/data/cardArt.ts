@@ -1,8 +1,14 @@
-import bawalSabihinArt from '../assets/cards/bawal-sabihin.jpg'
-import noTouchingLipsArt from '../assets/cards/no-touching-lips.jpg'
-import pinoyHenyoArt from '../assets/cards/pinoy-henyo.jpg'
-import sabayPoseArt from '../assets/cards/sabay-pose.jpg'
-import tumpaknersArt from '../assets/cards/tumpakners.jpg'
+// Open-source SVG icons from Game-icons.net (CC BY 3.0):
+// - bawal-sabihin: "Mute" by Delapouite
+// - no-touching-lips: "Sharp lips" by Lorc
+// - pinoy-henyo: "Idea" by Delapouite
+// - sabay-pose: "Body balance" by Delapouite
+// - tumpakners: "Telepathy" by Lorc
+import bawalSabihinArt from '../assets/cards/bawal-sabihin.svg'
+import noTouchingLipsArt from '../assets/cards/no-touching-lips.svg'
+import pinoyHenyoArt from '../assets/cards/pinoy-henyo.svg'
+import sabayPoseArt from '../assets/cards/sabay-pose.svg'
+import tumpaknersArt from '../assets/cards/tumpakners.svg'
 
 export type GameArtId =
   | 'no-touching-lips'

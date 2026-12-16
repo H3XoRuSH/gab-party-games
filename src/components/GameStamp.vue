@@ -9,19 +9,18 @@ interface Props {
 const props = defineProps<Props>()
 
 const art = computed(() => CARD_ART[props.game])
+const maskStyle = computed(() => {
+  const url = `url("${art.value.src}")`
+  return {
+    maskImage: url,
+    WebkitMaskImage: url,
+  }
+})
 </script>
 
 <template>
   <span class="game-stamp" aria-hidden="true">
-    <img
-      class="game-stamp-img"
-      :src="art.src"
-      alt=""
-      width="512"
-      height="512"
-      decoding="async"
-      draggable="false"
-    />
+    <span class="game-stamp-img" :style="maskStyle" />
   </span>
 </template>
 
@@ -44,8 +43,13 @@ const art = computed(() => CARD_ART[props.game])
 .game-stamp-img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  mix-blend-mode: lighten;
+  background-color: color-mix(in srgb, var(--accent, var(--ink)) 84%, var(--ink));
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+  -webkit-mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
   pointer-events: none;
 }
 </style>
