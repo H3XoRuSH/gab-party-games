@@ -54,6 +54,13 @@ const routes: RouteRecordRaw[] = [
     component: BawalSabihinView,
     meta: { title: 'Bawal Sabihin' },
   },
+  {
+    path: '/blind-karaoke',
+    name: 'blind-karaoke',
+    component: () => import('../views/BlindKaraokeView.vue'),
+    meta: { title: 'Blind Karaoke' },
+  },
+  { path: '/blind-karaoke/index.html', redirect: '/blind-karaoke' },
   // Clean redirects for any legacy links containing index.html
   { path: '/index.html', redirect: '/' },
   { path: '/no-touching-lips/index.html', redirect: '/no-touching-lips' },

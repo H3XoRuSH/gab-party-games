@@ -9,6 +9,7 @@ const STATIC_ROUTES = [
   'pinoy-henyo',
   'sabay-pose',
   'bawal-sabihin',
+  'blind-karaoke',
 ]
 
 function resolveBuildBase(): string {

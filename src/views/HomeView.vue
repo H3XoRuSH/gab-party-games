@@ -55,6 +55,14 @@ const GAMES: readonly GameEntry[] = [
     rowClass: 'row-bawal-sabihin',
     artId: 'bawal-sabihin',
   },
+  {
+    number: '06',
+    title: 'Blind Karaoke',
+    to: '/blind-karaoke',
+    shortcut: '6',
+    rowClass: 'row-blind-karaoke',
+    artId: 'blind-karaoke',
+  },
 ]
 
 const router = useRouter()
@@ -400,6 +408,10 @@ onUnmounted(() => {
 
 .row-sabay-pose {
   --accent: var(--sabay-pose);
+}
+
+.row-blind-karaoke {
+  --accent: var(--blind-karaoke);
 }
 
 .row-bawal-sabihin {
