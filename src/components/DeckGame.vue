@@ -147,6 +147,13 @@ const currentCard = computed<DeckCard | null>(() =>
   state.currentCardId ? (CARD_BY_ID.get(state.currentCardId) ?? null) : null,
 )
 
+const videoId = computed(() => currentCard.value?.videoId)
+const showVideo = ref(false)
+
+watch([currentCard, isHidden, isHistoryOpen, isDecksOpen], () => {
+  showVideo.value = false
+})
+
 const isCurrentDeckDisabled = computed(
   () => currentCard.value !== null && !enabledDeckSet.value.has(currentCard.value.deckId),
 )
@@ -518,7 +525,7 @@ onUnmounted(() => {
           <span class="remaining-text">{{ remaining.length }} / {{ activePool.length }} left</span>
         </div>
 
-        <div class="card-viewport" aria-live="polite">
+        <div class="card-viewport" :class="{ 'supports-video': videoId }" aria-live="polite">
           <div
             v-if="currentCard && isHidden"
             :key="`hidden-${hideSeq}`"
@@ -528,6 +535,13 @@ onUnmounted(() => {
             <span aria-hidden="true">&bull;&bull;&bull;&bull;&bull;&bull;</span>
             <span class="hidden-hint">Tap Show {{ itemName }} when ready</span>
           </div>
+
+          <slot
+            v-else-if="currentCard && showVideo && videoId"
+            name="media"
+            :card="currentCard"
+            :video-id="videoId"
+          />
 
           <div
             v-else-if="currentCard"
@@ -570,6 +584,15 @@ onUnmounted(() => {
 
         <!-- Stage Tool -->
         <div class="stage-tools">
+          <button
+            v-if="videoId && !isHidden"
+            type="button"
+            class="chip-btn"
+            :aria-expanded="showVideo"
+            @click="showVideo = !showVideo"
+          >
+            {{ showVideo ? 'Hide Video' : 'Show Video' }}
+          </button>
           <button
             type="button"
             class="chip-btn"
@@ -951,6 +974,11 @@ onUnmounted(() => {
   padding: 12px 18px 14px;
 }
 
+/* Reserve the player and link row before the video is opened. */
+.card-viewport.supports-video {
+  min-height: 292px;
+}
+
 .card-body {
   width: 100%;
   display: flex;
@@ -1092,7 +1120,8 @@ onUnmounted(() => {
 /* Stage Tool */
 .stage-tools {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   border-top: 1.5px solid var(--border);
 }
 
@@ -1108,6 +1137,16 @@ onUnmounted(() => {
   cursor: pointer;
   border-bottom-left-radius: 14px;
   border-bottom-right-radius: 14px;
+}
+
+.chip-btn[aria-expanded] {
+  color: var(--accent-mark);
+  border-bottom-right-radius: 0;
+}
+
+.chip-btn + .chip-btn {
+  border-left: 1px solid var(--border);
+  border-bottom-left-radius: 0;
 }
 
 .chip-btn:focus-visible {

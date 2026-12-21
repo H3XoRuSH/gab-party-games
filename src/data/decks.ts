@@ -5,6 +5,7 @@ export interface DeckCard {
   readonly word: string
   readonly artist?: string
   readonly forbidden?: readonly string[]
+  readonly videoId?: string
 }
 
 export interface DeckDefinition {
