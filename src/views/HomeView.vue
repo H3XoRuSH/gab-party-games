@@ -151,30 +151,19 @@ onUnmounted(() => {
 
     <footer class="sheet-footer">
       <a
-        class="kofi-link"
-        href="https://ko-fi.com/gabsamonte"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="Buy me a coffee on Ko-fi (opens in new tab)"
+        class="bygab-link"
+        href="https://bygab.dev"
+        aria-label="More projects on bygab.dev"
+        title="bygab.dev"
       >
-        <svg
-          class="kofi-icon"
-          viewBox="0 0 24 24"
-          width="14"
-          height="14"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="square"
-          stroke-linejoin="miter"
-          aria-hidden="true"
-        >
-          <path d="M4 5h12v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V5Z" />
-          <path d="M16 7.5h1.75a2.5 2.5 0 0 1 0 5H16" />
-          <path d="M3 20h14" />
+        <svg class="bygab-mark" viewBox="0 0 310 96" aria-hidden="true">
+          <path fill-rule="evenodd" d="M0 0h16v27q6-8 17-8c15 0 25 12 25 29S48 77 33 77q-12 0-17-9v7H0zm29 33c-8 0-13 6-13 15s5 15 13 15 13-6 13-15-5-15-13-15Z"/>
+          <path d="M55 21h17l12 34 11-34h17L90 78Q84 96 66 96h-7V83h6q8 0 10-8Z"/>
+          <path fill-rule="evenodd" d="M151 21h16v48q0 27-30 27-23 0-27-18h17q2 6 11 6 13 0 13-14v-5q-6 8-17 8c-15 0-25-11-25-27 0-15 10-27 25-27q11 0 17 8zm-13 12c-8 0-13 5-13 13s5 14 13 14 13-6 13-14-5-13-13-13Z"/>
+          <path fill-rule="evenodd" d="M211 75v-6q-6 8-19 8c-12 0-20-7-20-17 0-13 9-17 23-19l15-2v-1q0-7-10-7-9 0-10 7h-16q2-19 27-19 25 0 25 22v34zm-1-26-11 2q-11 1-11 8 0 6 9 6 13 0 13-13Z"/>
+          <path transform="translate(232 0)" fill-rule="evenodd" d="M0 0h16v27q6-8 17-8c15 0 25 12 25 29S48 77 33 77q-12 0-17-9v7H0zm29 33c-8 0-13 6-13 15s5 15 13 15 13-6 13-15-5-15-13-15Z"/>
+          <path class="bygab-period" d="M295 60h15v15h-15z"/>
         </svg>
-        <span class="kofi-label">Buy me a coffee</span>
-        <span class="kofi-arrow" aria-hidden="true">&#8599;</span>
       </a>
     </footer>
     </div>
@@ -564,13 +553,15 @@ onUnmounted(() => {
   padding: 14px 20px;
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
 }
 
-.kofi-link {
+.bygab-link {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  min-height: 44px;
   padding: 6px 0;
   color: var(--ink-muted);
   text-decoration: none;
@@ -578,50 +569,33 @@ onUnmounted(() => {
   transition: color 120ms linear;
 }
 
-.kofi-icon {
-  color: var(--coffee);
-  opacity: 0.75;
-  flex-shrink: 0;
-  transition: color 120ms linear, opacity 120ms linear;
+.bygab-mark {
+  display: block;
+  height: 16px;
+  width: auto;
+  fill: currentColor;
+  transform: translateY(1px);
 }
 
-.kofi-label {
-  font-size: 0.82rem;
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.01em;
+.bygab-period {
+  fill: var(--coffee);
+  opacity: 0.85;
+  transition: opacity 120ms linear;
 }
 
-.kofi-arrow {
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  line-height: 1;
-  transition: transform 120ms ease, color 120ms linear;
-}
-
-.kofi-link:active,
-.kofi-link:focus-visible {
+.bygab-link:active,
+.bygab-link:focus-visible {
   color: var(--ink);
 }
 
-.kofi-link:focus-visible {
+.bygab-link:focus-visible {
   outline: 2px solid var(--coffee);
   outline-offset: 4px;
 }
 
-.kofi-link:active .kofi-icon,
-.kofi-link:focus-visible .kofi-icon {
+.bygab-link:active .bygab-period,
+.bygab-link:focus-visible .bygab-period {
   opacity: 1;
-}
-
-.kofi-link:active .kofi-arrow,
-.kofi-link:focus-visible .kofi-arrow {
-  color: var(--coffee);
-  opacity: 1;
-}
-
-.kofi-link:focus-visible .kofi-arrow {
-  transform: translate(2px, -2px);
 }
 
 /* Desktop Grid & Structural Rules */
@@ -716,18 +690,12 @@ onUnmounted(() => {
     transform: rotate(-3deg) scale(1.06);
   }
 
-  .kofi-link:hover {
+  .bygab-link:hover {
     color: var(--ink);
   }
 
-  .kofi-link:hover .kofi-icon {
+  .bygab-link:hover .bygab-period {
     opacity: 1;
-  }
-
-  .kofi-link:hover .kofi-arrow {
-    color: var(--coffee);
-    opacity: 1;
-    transform: translate(2px, -2px);
   }
 }
 
@@ -758,9 +726,8 @@ onUnmounted(() => {
   .row-arrow,
   .row-stamp,
   .swatch,
-  .kofi-link,
-  .kofi-icon,
-  .kofi-arrow {
+  .bygab-link,
+  .bygab-period {
     transition: color 120ms linear, border-color 120ms linear, background-color 120ms linear, opacity 120ms linear;
   }
 
@@ -768,9 +735,7 @@ onUnmounted(() => {
   .game-row:focus-visible .row-arrow,
   .game-row:hover .row-stamp,
   .game-row:active .row-stamp,
-  .game-row:focus-visible .row-stamp,
-  .kofi-link:hover .kofi-arrow,
-  .kofi-link:focus-visible .kofi-arrow {
+  .game-row:focus-visible .row-stamp {
     transform: none;
   }
 }
