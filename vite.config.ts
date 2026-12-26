@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
 import vue from '@vitejs/plugin-vue'
@@ -41,10 +41,15 @@ function githubPagesSpaPlugin(): Plugin {
       copyFileSync(indexHtml, resolve(distDir, '404.html'))
 
       // Emit clean route entry shells so direct loads and reloads return 200 OK
+      const rootHtml = readFileSync(indexHtml, 'utf8')
       for (const route of STATIC_ROUTES) {
         const routeDir = resolve(distDir, route)
         mkdirSync(routeDir, { recursive: true })
-        copyFileSync(indexHtml, resolve(routeDir, 'index.html'))
+        const routeHtml = rootHtml.replaceAll(
+          'https://party-games.bygab.dev/',
+          `https://party-games.bygab.dev/${route}/`,
+        )
+        writeFileSync(resolve(routeDir, 'index.html'), routeHtml)
       }
     },
   }
