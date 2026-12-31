@@ -2,7 +2,8 @@
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import HistorySheet from '../components/HistorySheet.vue'
-import GameStamp from '../components/GameStamp.vue'
+import { guides } from '../data/guides'
+import GameHeader from '../components/GameHeader.vue'
 import categoriesRaw from '../data/tumpakners/categories.txt?raw'
 import { parseLineList, reconcileRolledItems, secureRandomInt, vibrate } from '../utils/game'
 
@@ -85,7 +86,7 @@ const rollButtonLabel = computed(() => {
   return rolledCount.value === 0 ? 'Roll First Category' : 'Roll Next Category'
 })
 
-const historySheetTitle = computed(() => `Already Rolled (${rolledCount.value})`)
+const historySheetTitle = computed(() => `History (${rolledCount.value})`)
 
 function cancelResetConfirm(): void {
   if (resetConfirmTimer !== null) {
@@ -147,32 +148,13 @@ function handleResetClick(): void {
   saveState()
 }
 
-function handleKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape' && isHistoryOpen.value) {
-    isHistoryOpen.value = false
-    return
-  }
-  if (isHistoryOpen.value) return
-  if (event.metaKey || event.ctrlKey || event.altKey) return
-
-  const tag = (event.target as HTMLElement | null)?.tagName
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON' || tag === 'A') return
-
-  if (event.code === 'Space' || event.code === 'Enter') {
-    event.preventDefault()
-    rollPrompt()
-  }
-}
-
 onMounted(() => {
   saveState()
-  document.addEventListener('keydown', handleKeydown)
 })
 
 onUnmounted(() => {
   cancelResetConfirm()
   clearResetAnim()
-  document.removeEventListener('keydown', handleKeydown)
 })
 </script>
 
@@ -181,7 +163,7 @@ onUnmounted(() => {
     <main class="app">
       <header class="topbar">
         <div class="topbar-nav">
-          <RouterLink class="btn-back" to="/" aria-label="Back to Gab Party Games">
+          <RouterLink class="btn-back" to="/">
             &larr; Games
           </RouterLink>
           <button
@@ -195,13 +177,7 @@ onUnmounted(() => {
             {{ isResetConfirming ? 'Confirm?' : 'Reset' }}
           </button>
         </div>
-        <div class="brand">
-          <GameStamp game="tumpakners" />
-          <div class="brand-text">
-            <h1 class="title">Tumpakners</h1>
-            <p class="subtitle">Sabay sumagot, dapat pareho</p>
-          </div>
-        </div>
+        <GameHeader game="tumpakners" subtitle="Sabay sumagot, dapat pareho" />
       </header>
 
       <section class="stage-card" :class="{ 'is-resetting': isResetting }">
@@ -217,7 +193,7 @@ onUnmounted(() => {
           <div
             v-if="state.currentPrompt"
             :key="`prompt-${dealSeq}`"
-            class="prompt-display"
+            class="prompt-display" lang="fil"
             :class="{
               'is-long': state.currentPrompt.length >= 28,
               'is-dealing': dealSeq > 0,
@@ -229,14 +205,14 @@ onUnmounted(() => {
             All categories rolled! Tap Reset to play again.
           </div>
           <div v-else key="idle" class="prompt-display is-idle">
-            Tap Roll to start
+            {{ guides['tumpakners'].tip }}
           </div>
         </div>
       </section>
 
       <footer class="bottom-dock">
         <button type="button" class="btn-history" @click="isHistoryOpen = true">
-          <span>Already Rolled</span>
+          <span>History</span>
           <span
             :key="`${rolledCount}-${badgeAnim}`"
             class="history-badge"
@@ -330,33 +306,6 @@ onUnmounted(() => {
 .btn-back:active {
   color: var(--ink);
   background: var(--surface-hover);
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-.brand-text {
-  min-width: 0;
-}
-
-.title {
-  margin: 0;
-  font-size: 1.55rem;
-  font-weight: 800;
-  line-height: 1.05;
-  letter-spacing: -0.03em;
-  color: var(--ink);
-}
-
-.subtitle {
-  margin: 3px 0 0;
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: var(--ink-muted);
 }
 
 .btn-reset {

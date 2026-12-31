@@ -2,7 +2,8 @@
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import HistorySheet from '../components/HistorySheet.vue'
-import GameStamp from '../components/GameStamp.vue'
+import { guides } from '../data/guides'
+import GameHeader from '../components/GameHeader.vue'
 import finalsRaw from '../data/no-touching-lips/finals.txt?raw'
 import groupStageRaw from '../data/no-touching-lips/group-stage.txt?raw'
 import { parseLineList, reconcileRolledItems, secureRandomInt, vibrate } from '../utils/game'
@@ -157,7 +158,7 @@ const rollButtonLabel = computed(() => {
 })
 
 const historySheetTitle = computed(
-  () => `${activeStageLabel.value} \u2014 Rolled (${activeRolledCount.value})`,
+  () => `${activeStageLabel.value} \u2014 History (${activeRolledCount.value})`,
 )
 
 function cancelResetConfirm(): void {
@@ -246,37 +247,13 @@ function toggleHighlight(): void {
   saveState()
 }
 
-function handleKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape' && isHistoryOpen.value) {
-    isHistoryOpen.value = false
-    return
-  }
-  if (isHistoryOpen.value) return
-  if (event.metaKey || event.ctrlKey || event.altKey) return
-
-  const tag = (event.target as HTMLElement | null)?.tagName
-  if (tag === 'INPUT' || tag === 'TEXTAREA') return
-
-  if (event.code === 'Space' || event.code === 'Enter') {
-    if (tag === 'BUTTON' || tag === 'A') return
-    event.preventDefault()
-    rollWord()
-  } else if (event.key === 'h' || event.key === 'H') {
-    if (!activeState.value.currentWord) return
-    event.preventDefault()
-    toggleHide()
-  }
-}
-
 onMounted(() => {
   saveState()
-  document.addEventListener('keydown', handleKeydown)
 })
 
 onUnmounted(() => {
   cancelResetConfirm()
   clearResetAnim()
-  document.removeEventListener('keydown', handleKeydown)
 })
 </script>
 
@@ -286,7 +263,7 @@ onUnmounted(() => {
       <!-- Top Bar -->
       <header class="topbar">
         <div class="topbar-nav">
-          <RouterLink class="btn-back" to="/" aria-label="Back to Gab Party Games">
+          <RouterLink class="btn-back" to="/">
             &larr; Games
           </RouterLink>
           <button
@@ -300,13 +277,7 @@ onUnmounted(() => {
             {{ isResetConfirming ? 'Confirm?' : 'Reset' }}
           </button>
         </div>
-        <div class="brand">
-          <GameStamp game="no-touching-lips" />
-          <div class="brand-text">
-            <h1 class="title">No Touching Lips</h1>
-            <p class="subtitle">Sabihin, bawal magdikit ang labi</p>
-          </div>
-        </div>
+        <GameHeader game="no-touching-lips" subtitle="Sabihin, bawal magdikit ang labi" />
       </header>
 
       <!-- Dataset Switcher -->
@@ -354,6 +325,7 @@ onUnmounted(() => {
           </div>
           <div
             v-else-if="activeState.currentWord"
+            lang="fil"
             :key="`${state.activeDataset}-${dealSeq}-${hideSeq}`"
             class="word-display"
             :class="[wordSizeClass, { 'is-dealing': dealSeq > 0, 'is-hide-flip': dealSeq === 0 && hideSeq > 0 }]"
@@ -373,7 +345,7 @@ onUnmounted(() => {
             All words rolled! Tap Reset to play again.
           </div>
           <div v-else key="idle" class="word-display is-idle">
-            Tap Roll to start!
+            {{ guides['no-touching-lips'].tip }}
           </div>
         </div>
 
@@ -401,7 +373,7 @@ onUnmounted(() => {
       <!-- Bottom Thumb-Zone Dock -->
       <footer class="bottom-dock">
         <button type="button" class="btn-history" @click="isHistoryOpen = true">
-          <span>Already Rolled</span>
+          <span>History</span>
           <span
             :key="`${state.activeDataset}-${activeRolledCount}-${badgeAnim}`"
             class="history-badge"
@@ -506,33 +478,6 @@ onUnmounted(() => {
 .btn-back:active {
   color: var(--ink);
   background: var(--surface-hover);
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-.brand-text {
-  min-width: 0;
-}
-
-.title {
-  margin: 0;
-  font-size: 1.45rem;
-  font-weight: 800;
-  line-height: 1.05;
-  letter-spacing: -0.03em;
-  color: var(--ink);
-}
-
-.subtitle {
-  margin: 3px 0 0;
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: var(--ink-muted);
 }
 
 .btn-reset {

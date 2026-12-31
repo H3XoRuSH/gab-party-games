@@ -2,6 +2,8 @@
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import LiquidSilkCanvas from '../components/LiquidSilkCanvas.vue'
+import GameDialog from '../components/GameDialog.vue'
+import { guides } from '../data/guides'
 import GameIcon from '../components/GameIcon.vue'
 import { prefersReducedMotion, transitionState } from '../utils/transition'
 import { CARD_ART, type GameArtId } from '../data/cardArt'
@@ -19,6 +21,7 @@ const games = Object.values(CARD_ART)
 const count = games.length
 const router = useRouter()
 const backdropFallback = ref(false)
+const library = ref<InstanceType<typeof GameDialog>>()
 const deck = ref<HTMLElement>()
 const selected = ref(Math.max(0, games.findIndex(game => '/' + game.id === transitionState.lastGamePath)))
 const current = computed(() => games[selected.value]!)
@@ -85,8 +88,6 @@ function handleKeydown(event: KeyboardEvent) {
   else if (key === 'ArrowLeft' || key === 'ArrowUp') select(selected.value - 1)
   else if (key === 'Home') select(0)
   else if (key === 'End') select(count - 1)
-  else if (key === 'Enter' && event.target === document.body) play(selected.value)
-  else if (/^[1-9]$/.test(key) && Number(key) <= count) play(Number(key) - 1)
   else return
   event.preventDefault()
 }
@@ -94,8 +95,7 @@ function handleKeydown(event: KeyboardEvent) {
 let lastWheel = -Infinity
 let wheelTotal = 0
 function wheel(event: WheelEvent) {
-  if (event.ctrlKey) return
-  event.preventDefault()
+  if (event.ctrlKey || (event.target instanceof Element && event.target.closest('dialog'))) return
   const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY
   if (event.timeStamp - lastWheel < 300 || drag) return
   wheelTotal += delta * (event.deltaMode ? 32 : 1)
@@ -152,29 +152,28 @@ function activate(event: MouseEvent, index: number) {
 }
 
 onMounted(() => {
-  document.addEventListener('keydown', handleKeydown)
   if (transitionState.returnedFromGame) focusCard()
 })
 onUnmounted(() => {
   cancelAnimationFrame(frame)
-  document.removeEventListener('keydown', handleKeydown)
 })
 </script>
 
 <template>
-  <div class="home-stage" @wheel="wheel">
+  <div class="home-stage" @wheel.passive="wheel">
     <div class="ambient-backdrop" aria-hidden="true">
       <LiquidSilkCanvas v-if="!backdropFallback" @fallback="backdropFallback = true" />
     </div>
     <div class="sheet">
       <h1>Gab Party Games</h1>
-      <main aria-label="Choose a game" aria-roledescription="carousel">
+      <main @keydown="handleKeydown" aria-label="Choose a game" aria-roledescription="carousel">
         <div ref="deck" class="deck" @pointerdown="begin" @pointermove="move"
           @pointerup="end" @pointercancel="end">
           <button v-for="(game, i) in games" :key="game.id" class="card"
             :class="{ active: i === selected }" :style="cardStyle(i)"
             :tabindex="i === selected ? 0 : -1" :aria-hidden="i !== selected"
-            :aria-label="'Play ' + game.label" @click="activate($event, i)">
+            :aria-label="game.label + ', Play'" :aria-describedby="i === selected ? 'game-preview' : undefined"
+            @click="activate($event, i)">
             <span class="rank">{{ game.number }}</span>
             <GameIcon class="icon" :game="game.id" :animated="i === selected" />
             <span class="name">{{ game.label }}</span>
@@ -182,6 +181,7 @@ onUnmounted(() => {
             <span class="rank opposite">{{ game.number }}</span>
           </button>
         </div>
+        <p id="game-preview" class="preview">{{ guides[current.id].goal }}</p>
         <nav aria-label="Browse games">
           <button class="arrow" aria-label="Previous game" @click="select(selected - 1)">
             <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
@@ -196,7 +196,19 @@ onUnmounted(() => {
           </button>
         </nav>
         <span class="sr" aria-live="polite">{{ current.label }}, {{ selected + 1 }} of {{ count }}</span>
+        <button type="button" class="browse" aria-haspopup="dialog" @click="library?.open($event)">
+          <span data-genie-origin>All games</span>
+        </button>
       </main>
+      <GameDialog ref="library" title="All games">
+        <div class="library">
+          <button v-for="(game, index) in games" :key="game.id" type="button"
+            @click="library?.close(() => play(index))">
+            <GameIcon :animated="false" :game="game.id" :style="{ color: colors[game.id] }" />
+            <span>{{ game.label }}<small>{{ guides[game.id].goal }}</small></span>
+          </button>
+        </div>
+      </GameDialog>
       <footer class="sheet-footer">
         <a
           class="bygab-link"
@@ -251,7 +263,7 @@ h1 {
 
 main {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto auto auto;
 }
 
 .deck {
@@ -364,7 +376,7 @@ nav, .dots, .arrow {
 
 nav {
   gap: min(4vw, 26px);
-  margin-bottom: 2dvh;
+  margin-bottom: 4px;
 }
 
 .arrow {
@@ -412,6 +424,46 @@ nav {
   outline-offset: 3px;
 }
 
+.preview {
+  display: grid;
+  place-items: center;
+  margin: 0 auto 8px;
+  min-height: 2.6em;
+  max-width: min(90vw, 36ch);
+  font-size: 1rem;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+@media (max-height: 650px) {
+  .preview { display: none; }
+}
+.browse {
+  justify-self: center;
+  min-height: 44px;
+  padding-inline: 18px;
+  font-size: .95rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.library button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 4px;
+  border-top: 1px solid var(--border-strong);
+  text-align: left;
+  font-size: 1rem;
+  font-weight: 750;
+}
+.library button:hover { background: var(--surface-hover); }
+
+.library button > :first-child { flex: none; width: 38px; height: 38px; }
+.library small { display: block; margin-top: 3px; color: var(--ink-muted); font-weight: 500; }
+@media (min-width: 560px) and (max-height: 520px) {
+  .browse { position: absolute; left: 2vw; bottom: env(safe-area-inset-bottom); }
+}
 .sr {
   position: absolute;
   clip-path: inset(50%);

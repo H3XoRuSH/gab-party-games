@@ -2,11 +2,11 @@
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, useId, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import HistorySheet from './HistorySheet.vue'
-import GameStamp from './GameStamp.vue'
+import { guides } from '../data/guides'
+import GameHeader from './GameHeader.vue'
 import { secureRandomInt, vibrate } from '../utils/game'
 import { prefersReducedMotion } from '../utils/transition'
 
-import { CARD_ART } from '../data/cardArt'
 import type { DeckDefinition, DeckCard } from '../data/decks'
 
 const props = defineProps<{
@@ -215,7 +215,7 @@ const historyItems = computed<string[]>(() =>
       : `${card.word} — ${card.deckLabel}`),
 )
 
-const historySheetTitle = computed(() => `Already Rolled (${totalRolledCount.value})`)
+const historySheetTitle = computed(() => `History (${totalRolledCount.value})`)
 
 function cancelResetConfirm(): void {
   if (resetConfirmTimer !== null) {
@@ -417,41 +417,8 @@ watch(isDecksOpen, (open) => {
   void syncDecksDialog(open)
 })
 
-function handleKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape') {
-    if (isDecksOpen.value) {
-      isDecksOpen.value = false
-      return
-    }
-    if (isHistoryOpen.value) {
-      isHistoryOpen.value = false
-      return
-    }
-  }
-
-  if (isHistoryOpen.value || isDecksOpen.value) return
-  if (event.metaKey || event.ctrlKey || event.altKey) return
-
-  const tag = (event.target as HTMLElement | null)?.tagName
-  if (tag === 'INPUT' || tag === 'TEXTAREA') return
-
-  if (event.code === 'Space' || event.code === 'Enter') {
-    if (tag === 'BUTTON' || tag === 'A') return
-    event.preventDefault()
-    rollCard()
-  } else if (event.key === 'h' || event.key === 'H') {
-    if (!currentCard.value) return
-    event.preventDefault()
-    toggleHide()
-  } else if (event.key === 'd' || event.key === 'D') {
-    event.preventDefault()
-    isDecksOpen.value = true
-  }
-}
-
 onMounted(() => {
   saveState()
-  document.addEventListener('keydown', handleKeydown)
 })
 
 onUnmounted(() => {
@@ -461,7 +428,6 @@ onUnmounted(() => {
   if (decksDialogRef.value?.open) {
     decksDialogRef.value.close()
   }
-  document.removeEventListener('keydown', handleKeydown)
 })
 </script>
 
@@ -471,7 +437,7 @@ onUnmounted(() => {
       <!-- Top Bar -->
       <header class="topbar">
         <div class="topbar-nav">
-          <RouterLink class="btn-back" to="/" aria-label="Back to Gab Party Games">
+          <RouterLink class="btn-back" to="/">
             &larr; Games
           </RouterLink>
           <div class="topbar-actions">
@@ -496,13 +462,7 @@ onUnmounted(() => {
             </button>
           </div>
         </div>
-        <div class="brand">
-          <GameStamp :game="game" />
-          <div class="brand-text">
-            <h1 class="title">{{ CARD_ART[game].label }}</h1>
-            <p class="subtitle">{{ subtitle }}</p>
-          </div>
-        </div>
+        <GameHeader :game="game" :subtitle="subtitle" />
       </header>
 
       <!-- Main Card -->
@@ -547,6 +507,7 @@ onUnmounted(() => {
             v-else-if="currentCard"
             :key="`card-${dealSeq}-${hideSeq}`"
             class="card-body"
+            :lang="game === 'bawal-sabihin' ? 'fil' : undefined"
             :class="{
               'is-dealing': dealSeq > 0,
               'is-hide-flip': dealSeq === 0 && hideSeq > 0,
@@ -557,14 +518,14 @@ onUnmounted(() => {
             </div>
             <div v-if="currentCard.artist" class="song-artist">{{ currentCard.artist }}</div>
 
-            <ul v-if="currentCard.forbidden" class="forbidden-list" aria-label="Forbidden words">
+            <ul v-if="currentCard.forbidden" class="forbidden-list" lang="en" aria-label="Forbidden words">
               <li
                 v-for="(item, index) in currentCard.forbidden"
                 :key="`${currentCard.id}-${index}`"
                 class="forbidden-item"
               >
                 <span class="forbidden-mark" aria-hidden="true">&times;</span>
-                <span class="forbidden-word">{{ item }}</span>
+                <span class="forbidden-word" lang="fil">{{ item }}</span>
               </li>
             </ul>
           </div>
@@ -574,7 +535,7 @@ onUnmounted(() => {
           </div>
 
           <div v-else key="idle" class="word-display is-idle">
-            Tap Roll to start!
+            {{ guides[game].tip }}
           </div>
         </div>
 
@@ -608,7 +569,7 @@ onUnmounted(() => {
       <!-- Bottom Thumb-Zone Dock -->
       <footer class="bottom-dock">
         <button type="button" class="btn-history" @click="isHistoryOpen = true">
-          <span>Already Rolled</span>
+          <span>History</span>
           <span
             :key="`${totalRolledCount}-${badgeAnim}`"
             class="history-badge"
@@ -658,7 +619,6 @@ onUnmounted(() => {
           <button
             type="button"
             class="sheet-close"
-            aria-label="Close decks selector"
             @click="isDecksOpen = false"
           >
             Done
@@ -839,33 +799,6 @@ onUnmounted(() => {
 .btn-decks:active {
   background: var(--surface-hover);
   transform: scale(0.97);
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-.brand-text {
-  min-width: 0;
-}
-
-.title {
-  margin: 0;
-  font-size: 1.5rem;
-  font-weight: 800;
-  line-height: 1.05;
-  letter-spacing: -0.03em;
-  color: var(--ink);
-}
-
-.subtitle {
-  margin: 3px 0 0;
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: var(--ink-muted);
 }
 
 .btn-reset {

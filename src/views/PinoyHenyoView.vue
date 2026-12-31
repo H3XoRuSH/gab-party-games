@@ -2,7 +2,8 @@
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import HistorySheet from '../components/HistorySheet.vue'
-import GameStamp from '../components/GameStamp.vue'
+import { guides } from '../data/guides'
+import GameHeader from '../components/GameHeader.vue'
 import wordsRaw from '../data/pinoy-henyo/words.txt?raw'
 import { parseLineList, secureRandomInt, vibrate } from '../utils/game'
 import { prefersReducedMotion } from '../utils/transition'
@@ -133,12 +134,12 @@ function saveState(): void {
   }
 }
 
-function formatDuration(ms: number): string {
+function formatDuration(ms: number, precise = true): string {
   const safeMs = Math.max(0, Math.floor(ms))
   const minutes = Math.floor(safeMs / 60_000)
   const seconds = Math.floor((safeMs % 60_000) / 1000)
-  const millis = safeMs % 1000
-  return `${minutes}:${seconds.toString().padStart(2, '0')}.${millis.toString().padStart(3, '0')}`
+  const time = `${minutes}:${seconds.toString().padStart(2, '0')}`
+  return precise ? `${time}.${String(safeMs % 1000).padStart(3, '0')}` : time
 }
 
 const remaining = computed(() => {
@@ -193,7 +194,9 @@ const displayElapsedMs = computed(() => {
   return elapsedMs.value
 })
 
-const formattedTimer = computed(() => formatDuration(displayElapsedMs.value))
+const formattedTimer = computed(() => {
+  return formatDuration(displayElapsedMs.value, !!currentEntry.value?.solved)
+})
 
 const isOverTwoMinutes = computed(
   () => !currentEntry.value?.solved && displayElapsedMs.value >= TWO_MINUTE_MS,
@@ -216,7 +219,7 @@ const historyItems = computed<string[]>(() =>
 
 const historySheetTitle = computed(() => {
   const solvedPart = solvedCount.value > 0 ? ` \u00b7 ${solvedCount.value} solved` : ''
-  return `Already Rolled (${rolledCount.value}${solvedPart})`
+  return `History (${rolledCount.value}${solvedPart})`
 })
 
 const shouldRotateForehead = computed(() => isForeheadRotated.value && isPortrait.value)
@@ -454,58 +457,6 @@ function handleVisibilityChange(): void {
   }
 }
 
-function handleKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape') {
-    if (isForeheadOpen.value) {
-      closeForehead()
-      return
-    }
-    if (isHistoryOpen.value) {
-      isHistoryOpen.value = false
-      return
-    }
-  }
-
-  if (isHistoryOpen.value) return
-  if (event.metaKey || event.ctrlKey || event.altKey) return
-
-  const tag = (event.target as HTMLElement | null)?.tagName
-  if (tag === 'INPUT' || tag === 'TEXTAREA') return
-
-  if (isForeheadOpen.value) {
-    if (event.code === 'Space') {
-      if (tag === 'BUTTON' || tag === 'A') return
-      event.preventDefault()
-      toggleTimer()
-    } else if (event.key === 'g' || event.key === 'G') {
-      event.preventDefault()
-      markGotIt()
-    } else if (event.key === 'n' || event.key === 'N') {
-      event.preventDefault()
-      rollWord()
-    }
-    return
-  }
-
-  if (event.code === 'Space' || event.code === 'Enter') {
-    if (tag === 'BUTTON' || tag === 'A') return
-    event.preventDefault()
-    rollWord()
-  } else if (event.key === 'h' || event.key === 'H') {
-    if (!currentEntry.value) return
-    event.preventDefault()
-    toggleHide()
-  } else if (event.key === 't' || event.key === 'T') {
-    if (!currentEntry.value) return
-    event.preventDefault()
-    toggleTimer()
-  } else if (event.key === 'f' || event.key === 'F') {
-    if (!currentEntry.value) return
-    event.preventDefault()
-    openForehead()
-  }
-}
-
 watch(isForeheadOpen, async (open) => {
   clearForeheadAnim()
 
@@ -569,7 +520,6 @@ function handleForeheadTransitionEnd(event: TransitionEvent): void {
 onMounted(() => {
   saveState()
   updateOrientation()
-  document.addEventListener('keydown', handleKeydown)
   document.addEventListener('visibilitychange', handleVisibilityChange)
   window.addEventListener('resize', updateOrientation)
 })
@@ -583,7 +533,6 @@ onUnmounted(() => {
     foreheadDialogRef.value.close()
   }
   void releaseWakeLock()
-  document.removeEventListener('keydown', handleKeydown)
   document.removeEventListener('visibilitychange', handleVisibilityChange)
   window.removeEventListener('resize', updateOrientation)
 })
@@ -595,7 +544,7 @@ onUnmounted(() => {
       <!-- Top Bar -->
       <header class="topbar">
         <div class="topbar-nav">
-          <RouterLink class="btn-back" to="/" aria-label="Back to Gab Party Games">
+          <RouterLink class="btn-back" to="/">
             &larr; Games
           </RouterLink>
           <button
@@ -609,13 +558,7 @@ onUnmounted(() => {
             {{ isResetConfirming ? 'Confirm?' : 'Reset' }}
           </button>
         </div>
-        <div class="brand">
-          <GameStamp game="pinoy-henyo" />
-          <div class="brand-text">
-            <h1 class="title">Pinoy Henyo</h1>
-            <p class="subtitle">Oo, Hindi, o Pwede lang</p>
-          </div>
-        </div>
+        <GameHeader game="pinoy-henyo" subtitle="Oo, Hindi, o Pwede lang" />
       </header>
 
       <!-- Main Word Card -->
@@ -643,12 +586,12 @@ onUnmounted(() => {
           <div v-else-if="currentEntry" key="word-stack" class="word-stack">
             <div
               :key="`word-${dealSeq}-${hideSeq}`"
-              class="word-display"
+              class="word-display" lang="fil"
               :class="[wordSizeClass, { 'is-dealing': dealSeq > 0, 'is-hide-flip': dealSeq === 0 && hideSeq > 0 }]"
             >
               {{ currentEntry.word }}
             </div>
-            <div v-if="currentEntry.solved" class="solved-pill">
+            <div v-if="currentEntry.solved" class="solved-pill" lang="fil">
               Tama!<template v-if="currentEntry.solvedMs !== null"> &middot; {{ formattedTimer }}</template>
             </div>
           </div>
@@ -656,12 +599,12 @@ onUnmounted(() => {
             All words rolled! Tap Reset to play again.
           </div>
           <div v-else key="idle" class="word-display is-idle">
-            Tap Roll to start!
+            {{ guides['pinoy-henyo'].tip }}
           </div>
         </div>
 
         <!-- Round Stopwatch & Got It Strip -->
-        <div class="round-bar" :class="{ 'is-disabled': !currentEntry }">
+        <div class="round-bar">
           <div
             class="timer-readout"
             :class="{
@@ -677,7 +620,7 @@ onUnmounted(() => {
               v-if="currentEntry && !currentEntry.solved && !isTimerRunning && elapsedMs > 0"
               type="button"
               class="round-btn round-btn-ghost"
-              aria-label="Reset round timer"
+              aria-label="0:00 Reset timer"
               @click="resetRoundTimer"
             >
               0:00
@@ -727,7 +670,7 @@ onUnmounted(() => {
       <!-- Bottom Thumb-Zone Dock -->
       <footer class="bottom-dock">
         <button type="button" class="btn-history" @click="isHistoryOpen = true">
-          <span>Already Rolled</span>
+          <span>History</span>
           <span
             :key="`${rolledCount}-${badgeAnim}`"
             class="history-badge"
@@ -793,7 +736,7 @@ onUnmounted(() => {
         <div class="forehead-center">
           <div
             :key="dealSeq"
-            class="forehead-word"
+            class="forehead-word" lang="fil"
             :class="[foreheadWordSizeClass, { 'is-dealing': dealSeq > 0 }]"
           >
             {{ currentEntry.word }}
@@ -918,33 +861,6 @@ onUnmounted(() => {
 .btn-back:active {
   color: var(--ink);
   background: var(--surface-hover);
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-.brand-text {
-  min-width: 0;
-}
-
-.title {
-  margin: 0;
-  font-size: 1.5rem;
-  font-weight: 800;
-  line-height: 1.05;
-  letter-spacing: -0.03em;
-  color: var(--ink);
-}
-
-.subtitle {
-  margin: 3px 0 0;
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: var(--ink-muted);
 }
 
 .btn-reset {
@@ -1132,10 +1048,6 @@ onUnmounted(() => {
   padding: 10px 14px;
   border-top: 1.5px solid var(--border);
   background: var(--surface);
-}
-
-.round-bar.is-disabled {
-  opacity: 0.45;
 }
 
 .timer-readout {

@@ -178,7 +178,6 @@ onUnmounted(() => {
         <button
           type="button"
           class="sheet-close"
-          aria-label="Close history"
           @click="emit('close')"
         >
           Done

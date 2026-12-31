@@ -1,0 +1,85 @@
+/* Common gameplay controls across the five game layouts. */
+.game-shell .app .progress-track {
+  height: 6px;
+  background: var(--border-strong);
+}
+.game-shell .app .is-idle {
+  max-width: 26ch;
+  margin-inline: auto;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.game-shell .app button:disabled {
+  color: var(--ink-muted);
+  background: var(--surface);
+  opacity: 1;
+  cursor: not-allowed;
+}
+.game-shell .app .btn-reset:disabled { border-color: var(--rule); }
+.game-shell .app .round-btn:disabled { border-color: var(--border); }
+.game-shell .app :is(.chip-btn, .tab-btn):focus-visible { outline-offset: -4px; }
+.game-shell .app :is(.word-viewport, .card-viewport, .prompt-viewport) {
+  flex: 1 0 auto;
+}
+
+@media (max-height: 680px) and (orientation: portrait) {
+  .game-shell .app { gap: 8px; padding-block: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-bottom)); }
+  .game-shell .app .card-viewport { min-height: 120px; padding-block: 6px; }
+  .game-shell .app .card-body { gap: 8px; }
+  .game-shell .app .forbidden-item { padding-block: 5px; }
+  .game-shell .app .stage-meta { min-height: 0; padding-top: 5px; }
+  .game-shell .app .progress-track { margin-top: 8px; }
+}
+
+/* Keep the prompt and action dock together even on a short phone. */
+@media (orientation: landscape) and (min-width: 540px) and (max-height: 540px) {
+  .game-shell .app {
+    display: grid;
+    max-width: 1050px;
+    grid-template-columns: clamp(248px, 39%, 340px) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr auto;
+    gap: 6px 14px;
+    padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+      max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+  .game-shell .app .topbar { grid-area: 1 / 1; }
+  .game-shell .app .dataset-switcher { grid-area: 2 / 1; }
+  .game-shell .app .bottom-dock { grid-area: 4 / 1; gap: 6px; }
+  .game-shell .app .stage-card { grid-area: 1 / 2 / -1; min-height: min-content; }
+  .game-shell .app .topbar-nav,
+  .game-shell .app .topbar-actions { gap: 4px; }
+  .game-shell .app :is(.btn-decks, .btn-reset, .btn-back) {
+    min-width: 0;
+    padding-inline: 6px;
+  }
+  .game-shell .app .btn-roll { min-height: 48px; padding-block: 8px; }
+  .game-shell .app .tab-btn { min-height: 44px; padding-block: 4px; }
+  .game-shell .app .progress-track { margin: 9px 12px 0; }
+  .game-shell .app .stage-meta { min-height: 0; padding: 6px 12px 0; }
+  .game-shell .app :is(.word-viewport, .card-viewport, .prompt-viewport) {
+    min-height: 0;
+    padding: 6px 12px;
+  }
+  .game-shell .app .word-viewport { container-type: inline-size; }
+  .game-shell .app .word-viewport .word-display:not(.is-idle, .is-hidden, .is-done) {
+    font-size: clamp(1.8rem, 15cqi, 4.2rem);
+  }
+  .game-shell .app .word-viewport .word-display:is(.is-medium, .is-long, .is-xl-long) {
+    font-size: clamp(1.55rem, 10cqi, 2.8rem);
+  }
+  .game-shell .app .round-bar { padding: 4px 8px; gap: 4px; }
+  .game-shell .app .round-actions { gap: 4px; }
+  .game-shell .app .round-btn { padding-inline: 8px; }
+  .game-shell .app .card-body { gap: 8px; }
+  .game-shell .app .card-body .word-display { font-size: clamp(1.4rem, 8dvh, 2.4rem); }
+  .game-shell .app .forbidden-item { padding: 4px; font-size: 1rem; }
+  .game-shell .app .forbidden-word { overflow-wrap: anywhere; }
+  .game-shell .app .player iframe { height: max(200px, 100dvh - 168px); }
+  .game-shell .app .video-links a { padding: 6px 0; }
+}
+@media (min-width: 780px) and (max-height: 540px) {
+  .game-shell .app .card-body:has(.forbidden-list) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
