@@ -1,26 +1,17 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { CARD_ART, type GameArtId } from '../data/cardArt'
+import type { GameArtId } from '../data/cardArt'
+import GameIcon from './GameIcon.vue'
 
 interface Props {
   game: GameArtId
 }
 
-const props = defineProps<Props>()
-
-const art = computed(() => CARD_ART[props.game])
-const maskStyle = computed(() => {
-  const url = `url("${art.value.src}")`
-  return {
-    maskImage: url,
-    WebkitMaskImage: url,
-  }
-})
+defineProps<Props>()
 </script>
 
 <template>
   <span class="game-stamp" aria-hidden="true">
-    <span class="game-stamp-img" :style="maskStyle" />
+    <GameIcon :game="game" animated />
   </span>
 </template>
 
@@ -38,18 +29,6 @@ const maskStyle = computed(() => {
   isolation: isolate;
   flex-shrink: 0;
   user-select: none;
-}
-
-.game-stamp-img {
-  width: 100%;
-  height: 100%;
-  background-color: color-mix(in srgb, var(--accent, var(--ink)) 84%, var(--ink));
-  mask-position: center;
-  mask-repeat: no-repeat;
-  mask-size: contain;
-  -webkit-mask-position: center;
-  -webkit-mask-repeat: no-repeat;
-  -webkit-mask-size: contain;
-  pointer-events: none;
+  color: color-mix(in srgb, var(--accent, var(--ink)) 84%, var(--ink));
 }
 </style>

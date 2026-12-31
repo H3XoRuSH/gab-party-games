@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import LiquidSilkCanvas from '../components/LiquidSilkCanvas.vue'
+import GameIcon from '../components/GameIcon.vue'
 import { prefersReducedMotion, transitionState } from '../utils/transition'
 import { CARD_ART, type GameArtId } from '../data/cardArt'
 
@@ -175,7 +176,7 @@ onUnmounted(() => {
             :tabindex="i === selected ? 0 : -1" :aria-hidden="i !== selected"
             :aria-label="'Play ' + game.label" @click="activate($event, i)">
             <span class="rank">{{ game.number }}</span>
-            <span class="icon" aria-hidden="true" :style="{ '--icon': `url(&quot;${game.src}&quot;)` }" />
+            <GameIcon class="icon" :game="game.id" :animated="i === selected" />
             <span class="name">{{ game.label }}</span>
             <span class="play">Play</span>
             <span class="rank opposite">{{ game.number }}</span>
@@ -314,9 +315,7 @@ button {
   height: 34%;
   left: 28%;
   top: 13%;
-  background: var(--color);
-  -webkit-mask: var(--icon) center / contain no-repeat;
-  mask: var(--icon) center / contain no-repeat;
+  color: var(--color);
 }
 
 .name {
