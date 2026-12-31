@@ -60,6 +60,13 @@ const routes: RouteRecordRaw[] = [
     component: () => import('../views/BlindKaraokeView.vue'),
     meta: { title: 'Blind Karaoke' },
   },
+  {
+    path: '/starts-with',
+    name: 'starts-with',
+    component: () => import('../views/StartsWithView.vue'),
+    meta: { title: 'Starts With' },
+  },
+  { path: '/starts-with/index.html', redirect: '/starts-with' },
   { path: '/blind-karaoke/index.html', redirect: '/blind-karaoke' },
   // Clean redirects for any legacy links containing index.html
   { path: '/index.html', redirect: '/' },

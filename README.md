@@ -12,6 +12,7 @@ Play live at [h3xorush.github.io/gab-party-games](https://h3xorush.github.io/gab
 - **Sabay Pose**: Roll a Halo-Halo action or character prompt and strike a matching pose together on 3-2-1.
 - **Bawal Sabihin**: Pinoy Taboo word game with 5 toggleable decks (Classic Pinoy, Modern PH, Showbiz & Memes, Balita & Spicy PH, and Paskuhan & Reunion) and 5 Taglish forbidden words per card.
 - **Blind Karaoke** shows a random song title and artist from five selectable decks without repeats until reset.
+- **Starts With** draws a starting word without repeats. For "Fire," players might say "firetruck" or "fire station." The host judges answers.
 
 ## Tech Stack
 

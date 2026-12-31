@@ -10,6 +10,7 @@ const STATIC_ROUTES = [
   'sabay-pose',
   'bawal-sabihin',
   'blind-karaoke',
+  'starts-with',
 ]
 
 function resolveBuildBase(): string {

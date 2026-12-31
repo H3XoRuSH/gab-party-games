@@ -1,561 +1,434 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import LiquidSilkCanvas from '../components/LiquidSilkCanvas.vue'
-import { transitionState } from '../utils/transition'
+import { prefersReducedMotion, transitionState } from '../utils/transition'
 import { CARD_ART, type GameArtId } from '../data/cardArt'
 
-interface GameEntry {
-  readonly number: string
-  readonly title: string
-  readonly to: string
-  readonly shortcut: string
-  readonly rowClass: string
-  readonly artId: GameArtId
+const colors: Record<GameArtId, string> = {
+  'no-touching-lips': 'var(--lips)',
+  tumpakners: 'var(--tumpakners)',
+  'pinoy-henyo': 'var(--henyo)',
+  'sabay-pose': 'var(--sabay-pose)',
+  'bawal-sabihin': 'var(--bawal-sabihin)',
+  'blind-karaoke': 'var(--blind-karaoke)',
+  'starts-with': 'var(--starts-with)',
 }
-
-const GAMES: readonly GameEntry[] = [
-  {
-    number: '01',
-    title: 'No Touching Lips',
-    to: '/no-touching-lips',
-    shortcut: '1',
-    rowClass: 'row-lips',
-    artId: 'no-touching-lips',
-  },
-  {
-    number: '02',
-    title: 'Tumpakners',
-    to: '/tumpakners',
-    shortcut: '2',
-    rowClass: 'row-tumpakners',
-    artId: 'tumpakners',
-  },
-  {
-    number: '03',
-    title: 'Pinoy Henyo',
-    to: '/pinoy-henyo',
-    shortcut: '3',
-    rowClass: 'row-henyo',
-    artId: 'pinoy-henyo',
-  },
-  {
-    number: '04',
-    title: 'Sabay Pose',
-    to: '/sabay-pose',
-    shortcut: '4',
-    rowClass: 'row-sabay-pose',
-    artId: 'sabay-pose',
-  },
-  {
-    number: '05',
-    title: 'Bawal Sabihin',
-    to: '/bawal-sabihin',
-    shortcut: '5',
-    rowClass: 'row-bawal-sabihin',
-    artId: 'bawal-sabihin',
-  },
-  {
-    number: '06',
-    title: 'Blind Karaoke',
-    to: '/blind-karaoke',
-    shortcut: '6',
-    rowClass: 'row-blind-karaoke',
-    artId: 'blind-karaoke',
-  },
-]
-
+const games = Object.values(CARD_ART)
+const count = games.length
 const router = useRouter()
 const backdropFallback = ref(false)
+const deck = ref<HTMLElement>()
+const selected = ref(Math.max(0, games.findIndex(game => '/' + game.id === transitionState.lastGamePath)))
+const current = computed(() => games[selected.value]!)
+const position = ref(selected.value)
+let frame = 0
 
-function stampMaskStyle(artId: GameArtId) {
-  const url = `url("${CARD_ART[artId].src}")`
+// Measure the shortest distance around the loop, including across the last card.
+function distance(index: number, from: number) {
+  const delta = index - from
+  return delta - count * Math.round(delta / count)
+}
+
+function cardStyle(index: number) {
+  const offset = distance(index, position.value)
+  const depth = Math.abs(offset)
+  const side = Math.sign(offset)
+  const x = Math.min(depth, 1) * 102 + Math.max(0, depth - 1) * 53
+  const tilt = side * Math.min(depth, 1) * 32
   return {
-    maskImage: url,
-    WebkitMaskImage: url,
+    '--color': colors[games[index]!.id],
+    transform: `translate3d(${side * x}%, ${depth * 2}%, ${-depth * 160}px)
+      rotateY(${-tilt}deg) rotateZ(${side * depth * 3}deg) scale(${1 - depth * 0.07})`,
+    zIndex: Math.round(100 - depth * 20),
+    opacity: Math.min(1, Math.max(0, 3 - depth)),
+    filter: `brightness(${1 - depth * 0.22})`,
+    pointerEvents: depth > 2.5 ? 'none' as const : 'auto' as const,
   }
 }
 
-function handleKeydown(event: KeyboardEvent): void {
-  if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
-  const target = event.target as HTMLElement | null
-  if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return
-
-  const match = GAMES.find((game) => game.shortcut === event.key)
-  if (match) {
-    void router.push(match.to)
+function settle() {
+  cancelAnimationFrame(frame)
+  const start = performance.now()
+  const from = position.value
+  const delta = distance(selected.value, from)
+  function animate(now: number) {
+    const t = Math.min(1, Math.max(0, (now - start) / 420))
+    position.value = from + delta * (1 - (1 - t) ** 4)
+    if (t < 1) frame = requestAnimationFrame(animate)
+    else position.value = selected.value
   }
+  if (!delta || prefersReducedMotion()) position.value = selected.value
+  else frame = requestAnimationFrame(animate)
+}
+
+function select(index: number) {
+  const focused = deck.value?.contains(document.activeElement)
+  selected.value = ((index % count) + count) % count
+  settle()
+  if (focused) void nextTick(focusCard)
+}
+
+function focusCard() {
+  deck.value?.querySelector<HTMLElement>('.active')?.focus({ preventScroll: true })
+}
+
+function play(index: number) {
+  void router.push('/' + games[index]!.id)
+}
+
+function handleKeydown(event: KeyboardEvent) {
+  if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
+  const key = event.key
+  if (key === 'ArrowRight' || key === 'ArrowDown') select(selected.value + 1)
+  else if (key === 'ArrowLeft' || key === 'ArrowUp') select(selected.value - 1)
+  else if (key === 'Home') select(0)
+  else if (key === 'End') select(count - 1)
+  else if (key === 'Enter' && event.target === document.body) play(selected.value)
+  else if (/^[1-9]$/.test(key) && Number(key) <= count) play(Number(key) - 1)
+  else return
+  event.preventDefault()
+}
+
+let lastWheel = -Infinity
+let wheelTotal = 0
+function wheel(event: WheelEvent) {
+  if (event.ctrlKey) return
+  event.preventDefault()
+  const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY
+  if (event.timeStamp - lastWheel < 300 || drag) return
+  wheelTotal += delta * (event.deltaMode ? 32 : 1)
+  if (Math.abs(wheelTotal) < 32) return
+  select(selected.value + Math.sign(wheelTotal))
+  wheelTotal = 0
+  lastWheel = event.timeStamp
+}
+
+let drag: { id: number; x: number; y: number; start: number; width: number } | null = null
+let moved = false
+function begin(event: PointerEvent) {
+  if (!event.isPrimary || event.button !== 0) return
+  event.preventDefault()
+  moved = false
+  const target = event.target as HTMLElement
+  target.setPointerCapture(event.pointerId)
+  drag = {
+    id: event.pointerId, x: event.clientX, y: event.clientY, start: position.value,
+    width: deck.value!.querySelector<HTMLElement>('.active')!.offsetWidth,
+  }
+}
+
+function displacement(event: PointerEvent, origin: { x: number; y: number }) {
+  const dx = origin.x - event.clientX
+  const dy = origin.y - event.clientY
+  return Math.abs(dx) > Math.abs(dy) ? dx : dy
+}
+
+function move(event: PointerEvent) {
+  if (drag?.id !== event.pointerId) return
+  const travel = displacement(event, drag)
+  if (!moved && Math.abs(travel) < 8) return
+  moved = true
+  cancelAnimationFrame(frame)
+  if (!prefersReducedMotion()) position.value = drag.start + travel / drag.width
+}
+
+function end(event: PointerEvent) {
+  if (drag?.id !== event.pointerId) return
+  if (moved) {
+    const travel = displacement(event, drag)
+    const steps = Math.abs(travel) < 30 || event.type === 'pointercancel'
+      ? 0 : Math.sign(travel) * Math.max(1, Math.round(Math.abs(travel) / drag.width))
+    select(selected.value + steps)
+  }
+  drag = null
+}
+
+function activate(event: MouseEvent, index: number) {
+  if (event.detail && moved) return
+  if (index === selected.value) play(index)
+  else select(index)
 }
 
 onMounted(() => {
   document.addEventListener('keydown', handleKeydown)
+  if (transitionState.returnedFromGame) focusCard()
 })
-
 onUnmounted(() => {
+  cancelAnimationFrame(frame)
   document.removeEventListener('keydown', handleKeydown)
 })
 </script>
 
 <template>
-  <div class="home-stage">
+  <div class="home-stage" @wheel="wheel">
     <div class="ambient-backdrop" aria-hidden="true">
       <LiquidSilkCanvas v-if="!backdropFallback" @fallback="backdropFallback = true" />
-      <div v-else class="ambient-grain" />
     </div>
-
     <div class="sheet">
-    <header class="masthead">
-      <h1 class="title">Gab Party Games</h1>
-    </header>
-
-    <main class="catalog" aria-label="Games">
-      <div class="catalog-head" aria-hidden="true">
-        <span>NO.</span>
-        <span></span>
-        <span>GAME</span>
-        <span></span>
-      </div>
-
-      <nav
-        class="game-list"
-        :class="{ 'is-returning': transitionState.returnedFromGame }"
-        aria-label="Game list"
-      >
-        <RouterLink
-          v-for="(game, index) in GAMES"
-          :key="game.to"
-          class="game-row"
-          :class="[
-            game.rowClass,
-            {
-              'is-last-played':
-                transitionState.returnedFromGame && transitionState.lastGamePath === game.to,
-            },
-          ]"
-          :style="{ '--row-index': index }"
-          :to="game.to"
+      <h1>Gab Party Games</h1>
+      <main aria-label="Choose a game" aria-roledescription="carousel">
+        <div ref="deck" class="deck" @pointerdown="begin" @pointermove="move"
+          @pointerup="end" @pointercancel="end">
+          <button v-for="(game, i) in games" :key="game.id" class="card"
+            :class="{ active: i === selected }" :style="cardStyle(i)"
+            :tabindex="i === selected ? 0 : -1" :aria-hidden="i !== selected"
+            :aria-label="'Play ' + game.label" @click="activate($event, i)">
+            <span class="rank">{{ game.number }}</span>
+            <span class="icon" aria-hidden="true" :style="{ '--icon': `url(&quot;${game.src}&quot;)` }" />
+            <span class="name">{{ game.label }}</span>
+            <span class="play">Play</span>
+            <span class="rank opposite">{{ game.number }}</span>
+          </button>
+        </div>
+        <nav aria-label="Browse games">
+          <button class="arrow" aria-label="Previous game" @click="select(selected - 1)">
+            <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+          </button>
+          <div class="dots">
+            <button v-for="(game, i) in games" :key="game.id" :aria-label="game.label"
+              :aria-current="i === selected" :title="game.label" :style="{ '--color': colors[game.id] }"
+              @click="select(i)" />
+          </div>
+          <button class="arrow" aria-label="Next game" @click="select(selected + 1)">
+            <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </nav>
+        <span class="sr" aria-live="polite">{{ current.label }}, {{ selected + 1 }} of {{ count }}</span>
+      </main>
+      <footer class="sheet-footer">
+        <a
+          class="bygab-link"
+          href="https://bygab.dev"
+          aria-label="More projects on bygab.dev"
+          title="bygab.dev"
         >
-          <span class="row-aurora" aria-hidden="true" />
-          <span class="row-num">
-            <span class="swatch" aria-hidden="true" />
-            <span>{{ game.number }}</span>
-          </span>
-          <span class="row-stamp" aria-hidden="true">
-            <span class="row-stamp-img" :style="stampMaskStyle(game.artId)" />
-          </span>
-          <span class="row-title">{{ game.title }}</span>
-          <span class="row-arrow" aria-hidden="true">&rarr;</span>
-        </RouterLink>
-      </nav>
-    </main>
-
-    <footer class="sheet-footer">
-      <a
-        class="bygab-link"
-        href="https://bygab.dev"
-        aria-label="More projects on bygab.dev"
-        title="bygab.dev"
-      >
-        <svg class="bygab-mark" viewBox="0 0 310 96" aria-hidden="true">
-          <path fill-rule="evenodd" d="M0 0h16v27q6-8 17-8c15 0 25 12 25 29S48 77 33 77q-12 0-17-9v7H0zm29 33c-8 0-13 6-13 15s5 15 13 15 13-6 13-15-5-15-13-15Z"/>
-          <path d="M55 21h17l12 34 11-34h17L90 78Q84 96 66 96h-7V83h6q8 0 10-8Z"/>
-          <path fill-rule="evenodd" d="M151 21h16v48q0 27-30 27-23 0-27-18h17q2 6 11 6 13 0 13-14v-5q-6 8-17 8c-15 0-25-11-25-27 0-15 10-27 25-27q11 0 17 8zm-13 12c-8 0-13 5-13 13s5 14 13 14 13-6 13-14-5-13-13-13Z"/>
-          <path fill-rule="evenodd" d="M211 75v-6q-6 8-19 8c-12 0-20-7-20-17 0-13 9-17 23-19l15-2v-1q0-7-10-7-9 0-10 7h-16q2-19 27-19 25 0 25 22v34zm-1-26-11 2q-11 1-11 8 0 6 9 6 13 0 13-13Z"/>
-          <path transform="translate(232 0)" fill-rule="evenodd" d="M0 0h16v27q6-8 17-8c15 0 25 12 25 29S48 77 33 77q-12 0-17-9v7H0zm29 33c-8 0-13 6-13 15s5 15 13 15 13-6 13-15-5-15-13-15Z"/>
-          <path class="bygab-period" d="M295 60h15v15h-15z"/>
-        </svg>
-      </a>
-    </footer>
+          <svg class="bygab-mark" viewBox="0 0 310 96" aria-hidden="true">
+            <path fill-rule="evenodd" d="M0 0h16v27q6-8 17-8c15 0 25 12 25 29S48 77 33 77q-12 0-17-9v7H0zm29 33c-8 0-13 6-13 15s5 15 13 15 13-6 13-15-5-15-13-15Z"/>
+            <path d="M55 21h17l12 34 11-34h17L90 78Q84 96 66 96h-7V83h6q8 0 10-8Z"/>
+            <path fill-rule="evenodd" d="M151 21h16v48q0 27-30 27-23 0-27-18h17q2 6 11 6 13 0 13-14v-5q-6 8-17 8c-15 0-25-11-25-27 0-15 10-27 25-27q11 0 17 8zm-13 12c-8 0-13 5-13 13s5 14 13 14 13-6 13-14-5-13-13-13Z"/>
+            <path fill-rule="evenodd" d="M211 75v-6q-6 8-19 8c-12 0-20-7-20-17 0-13 9-17 23-19l15-2v-1q0-7-10-7-9 0-10 7h-16q2-19 27-19 25 0 25 22v34zm-1-26-11 2q-11 1-11 8 0 6 9 6 13 0 13-13Z"/>
+            <path transform="translate(232 0)" fill-rule="evenodd" d="M0 0h16v27q6-8 17-8c15 0 25 12 25 29S48 77 33 77q-12 0-17-9v7H0zm29 33c-8 0-13 6-13 15s5 15 13 15 13-6 13-15-5-15-13-15Z"/>
+            <path class="bygab-period" d="M295 60h15v15h-15z"/>
+          </svg>
+        </a>
+      </footer>
     </div>
   </div>
 </template>
 
 <style scoped>
 .home-stage {
-  position: relative;
-  min-height: 100svh;
-  min-height: 100dvh;
   isolation: isolate;
+  height: 100vh;
+  height: 100dvh;
+  overflow: clip;
 }
 
-/* Always-On Neutral WebGL Liquid Silk Main Background */
 .ambient-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 0;
+  z-index: -1;
   pointer-events: none;
-  overflow: hidden;
-  background: var(--bg);
-}
-
-.ambient-grain {
-  position: absolute;
-  inset: 0;
-  opacity: 0.05;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 160px 160px;
 }
 
 .sheet {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  max-width: 980px;
-  min-height: 100svh;
-  min-height: 100dvh;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  padding-top: env(safe-area-inset-top);
-  padding-bottom: env(safe-area-inset-bottom);
-}
-
-/* Masthead */
-.masthead {
-  padding: 36px 20px 28px;
-  border-bottom: 1px solid var(--rule);
-}
-
-.title {
-  margin: 0;
-  font-size: clamp(2.4rem, 9.5vw, 5.4rem);
-  font-weight: 800;
-  line-height: 0.94;
-  letter-spacing: -0.04em;
-  color: var(--ink);
-}
-
-/* Catalog */
-.catalog {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-
-.catalog-head {
-  display: none;
-}
-
-.game-list {
-  display: flex;
-  flex-direction: column;
-}
-
-.game-list.is-returning .game-row {
-  animation: row-index-fan 230ms var(--ease-deal) calc(var(--row-index, 0) * 32ms) both;
-}
-
-.game-row.is-last-played .swatch {
-  animation: swatch-return-pulse 460ms var(--ease-deal) 120ms both;
-}
-
-@keyframes row-index-fan {
-  from {
-    opacity: 0;
-    transform: translateX(-14px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes swatch-return-pulse {
-  0% {
-    transform: scale(1);
-  }
-  38% {
-    transform: scale(1.75);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-.game-row {
-  --accent: var(--ink);
-
-  position: relative;
-  z-index: 1;
-  isolation: isolate;
+  height: 100%;
   display: grid;
-  grid-template-columns: 52px 1fr auto;
-  grid-template-areas:
-    "stamp num arrow"
-    "stamp title arrow";
-  align-items: center;
-  row-gap: 6px;
-  column-gap: 14px;
-  padding: 20px;
-  border-bottom: 1px solid var(--rule);
-  text-decoration: none;
-  color: var(--ink);
-  background: transparent;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  padding: max(4dvh, env(safe-area-inset-top)) 0 max(1dvh, env(safe-area-inset-bottom));
+  text-align: center;
+}
+
+h1 {
+  font-size: min(10vw, 7dvh, 68px);
+  line-height: 1;
+  letter-spacing: -0.045em;
+  font-weight: 800;
+  margin: 0;
+}
+
+main {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.deck {
+  display: grid;
+  place-items: center;
+  perspective: 1000px;
+  container-type: size;
+  touch-action: pinch-zoom;
   user-select: none;
-  transition: color 160ms ease, border-color 180ms ease;
+  cursor: grab;
 }
 
-/* Row-level Aurora Fill & Luminous Rim */
-.row-aurora {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-  opacity: 0;
-  background:
-    linear-gradient(
-      102deg,
-      color-mix(in srgb, var(--accent) 20%, transparent) 0%,
-      color-mix(in srgb, var(--accent) 8%, transparent) 48%,
-      color-mix(in srgb, var(--accent) 18%, transparent) 100%
-    );
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--accent) 58%, transparent),
-    inset 0 1px 22px color-mix(in srgb, var(--accent) 22%, transparent);
-  transition: opacity 180ms ease-out;
+button {
+  border: none;
+  padding: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
 }
 
-.row-aurora::before,
-.row-aurora::after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-  border-radius: 50%;
-}
-
-.row-aurora::before {
-  top: -75%;
-  left: -12%;
-  width: 62%;
-  height: 250%;
-  background: radial-gradient(
-    ellipse at center,
-    color-mix(in srgb, var(--accent) 52%, transparent) 0%,
-    color-mix(in srgb, var(--accent) 18%, transparent) 44%,
-    transparent 72%
-  );
-  filter: blur(28px);
-}
-
-.row-aurora::after {
-  top: -65%;
-  right: -10%;
-  width: 56%;
-  height: 230%;
-  background: radial-gradient(
-    ellipse at center,
-    color-mix(in srgb, var(--accent) 38%, var(--ink) 16%) 0%,
-    color-mix(in srgb, var(--accent) 15%, transparent) 45%,
-    transparent 70%
-  );
-  filter: blur(32px);
-}
-
-@keyframes row-aurora-drift-a {
-  0% {
-    transform: translate3d(-6%, -4%, 0) scale(0.95);
-    opacity: 0.72;
-  }
-  50% {
-    transform: translate3d(28%, 6%, 0) scale(1.1);
-    opacity: 0.98;
-  }
-  100% {
-    transform: translate3d(52%, -6%, 0) scale(0.98);
-    opacity: 0.76;
-  }
-}
-
-@keyframes row-aurora-drift-b {
-  0% {
-    transform: translate3d(6%, 5%, 0) scale(1.04);
-    opacity: 0.65;
-  }
-  50% {
-    transform: translate3d(-30%, -6%, 0) scale(0.94);
-    opacity: 0.92;
-  }
-  100% {
-    transform: translate3d(-52%, 4%, 0) scale(1.08);
-    opacity: 0.7;
-  }
-}
-
-.row-lips {
-  --accent: var(--lips);
-}
-
-.row-tumpakners {
-  --accent: var(--tumpakners);
-}
-
-.row-henyo {
-  --accent: var(--henyo);
-}
-
-.row-sabay-pose {
-  --accent: var(--sabay-pose);
-}
-
-.row-blind-karaoke {
-  --accent: var(--blind-karaoke);
-}
-
-.row-bawal-sabihin {
-  --accent: var(--bawal-sabihin);
-}
-
-.row-num {
+.card {
+  grid-area: 1 / 1;
+  width: min(74cqw, 62cqh, 410px);
+  aspect-ratio: 5 / 7;
+  container-type: inline-size;
+  border-radius: 7% / 5%;
+  --halo: color-mix(in srgb, var(--color) 24%, transparent);
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1.5px var(--color), inset 0 0 18px var(--halo),
+    0 0 10px var(--halo), 0 0 30px var(--halo);
   position: relative;
-  z-index: 1;
-  grid-area: num;
-  display: inline-flex;
+  touch-action: pinch-zoom;
+  will-change: transform;
+}
+
+.card.active {
+  background: rgb(18 17 16 / 60%);
+  --halo: color-mix(in srgb, var(--color) 38%, transparent);
+}
+
+.card > * {
+  position: absolute;
+  pointer-events: none;
+}
+
+.rank {
+  color: var(--color);
+  top: 5%;
+  left: 7%;
+  font: 600 6cqw var(--font-mono);
+  letter-spacing: -0.08em;
+}
+
+.opposite {
+  inset: auto 7% 5% auto;
+  transform: rotate(180deg);
+}
+
+.icon {
+  width: 44%;
+  height: 34%;
+  left: 28%;
+  top: 13%;
+  background: var(--color);
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+}
+
+.name {
+  display: grid;
+  place-items: center;
+  inset: 48% 6% 28%;
+  font-size: 14cqw;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 0.94;
+  text-wrap: balance;
+}
+
+.play {
+  inset: 78% 28% auto;
+  height: 12%;
+  border-radius: 99px;
+  display: flex;
+  justify-content: center;
   align-items: center;
-  gap: 9px;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  color: var(--ink-muted);
-  font-variant-numeric: tabular-nums;
-  transition: color 160ms ease;
+  gap: 3cqw;
+  background: var(--ink);
+  color: var(--accent-ink);
+  font-size: 6.5cqw;
+  font-weight: 750;
+  opacity: 0;
+  transition: opacity 160ms, transform 160ms;
 }
 
-.swatch {
-  width: 8px;
-  height: 8px;
-  background: var(--accent);
-  flex-shrink: 0;
-  transition: background-color 160ms ease, box-shadow 200ms ease, transform 160ms var(--ease-snap);
+.play::before {
+  content: '';
+  border: 2.2cqw solid transparent;
+  border-left: 3.5cqw solid currentColor;
+  border-right: 0;
 }
 
-.row-stamp {
-  position: relative;
-  z-index: 1;
-  grid-area: stamp;
-  width: 52px;
-  height: 52px;
-  padding: 5px;
-  border-radius: 9px;
-  background: var(--card);
-  border: 1.5px solid color-mix(in srgb, var(--accent) 32%, var(--border));
+.active .play { opacity: 1; }
+.active:hover .play { transform: scale(1.06); }
+.deck:active, .card:active { cursor: grabbing; }
+
+nav, .dots, .arrow {
   display: flex;
   align-items: center;
   justify-content: center;
-  isolation: isolate;
-  flex-shrink: 0;
-  transition:
-    transform 160ms var(--ease-snap),
-    border-color 160ms ease,
-    background-color 180ms ease,
-    box-shadow 180ms var(--ease-snap);
 }
 
-.row-stamp-img {
-  width: 100%;
-  height: 100%;
-  background-color: color-mix(in srgb, var(--accent) 84%, var(--ink));
-  mask-position: center;
-  mask-repeat: no-repeat;
-  mask-size: contain;
-  -webkit-mask-position: center;
-  -webkit-mask-repeat: no-repeat;
-  -webkit-mask-size: contain;
-  transition: background-color 160ms ease;
-  pointer-events: none;
+nav {
+  gap: min(4vw, 26px);
+  margin-bottom: 2dvh;
 }
 
-.row-title {
-  position: relative;
-  z-index: 1;
-  grid-area: title;
-  font-size: clamp(1.65rem, 6.4vw, 2.6rem);
-  font-weight: 800;
-  line-height: 1.04;
-  letter-spacing: -0.03em;
-  min-width: 0;
-  overflow-wrap: anywhere;
+.arrow {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1px solid #fff4;
+  background: #ffffff0d;
 }
 
-.row-arrow {
-  position: relative;
-  z-index: 1;
-  grid-area: arrow;
-  justify-self: end;
-  font-family: var(--font-mono);
-  font-size: 1.35rem;
-  line-height: 1;
-  color: var(--ink-muted);
-  transition: transform 160ms var(--ease-snap), color 160ms ease;
+.arrow svg {
+  width: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
 }
 
-/* Luminous Aurora Glow on Interaction */
-.game-row:active,
-.game-row:focus-visible {
-  color: var(--ink);
-  border-bottom-color: color-mix(in srgb, var(--accent) 45%, var(--rule));
+.arrow:hover { background: #fff2; }
+
+.dots button {
+  width: min(7vw, 30px);
+  height: 44px;
 }
 
-.game-row:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--accent) 68%, var(--ink));
-  outline-offset: -2px;
+.dots button::before {
+  content: '';
+  display: block;
+  margin: auto;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color);
+  opacity: 0.6;
+  transition: transform 180ms, opacity 180ms;
 }
 
-.game-row:active .row-aurora,
-.game-row:focus-visible .row-aurora {
+.dots button:hover::before { opacity: 1; }
+
+.dots [aria-current=true]::before {
+  transform: scale(1.35);
   opacity: 1;
-  transition: opacity 220ms var(--ease-deal);
+  outline: 1px solid var(--ink);
+  outline-offset: 3px;
 }
 
-.game-row:focus-visible .row-aurora::before {
-  will-change: transform, opacity;
-  animation: row-aurora-drift-a 6.8s ease-in-out infinite alternate;
+.sr {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
 }
 
-.game-row:focus-visible .row-aurora::after {
-  will-change: transform, opacity;
-  animation: row-aurora-drift-b 8.6s ease-in-out infinite alternate;
+@media (max-height: 520px) {
+  .sheet { padding-top: max(2dvh, env(safe-area-inset-top)); }
+  .sheet-footer { position: absolute; right: 3vw; bottom: env(safe-area-inset-bottom); }
+  nav { margin-bottom: 0; }
 }
 
-.game-row:active .row-num,
-.game-row:focus-visible .row-num {
-  color: color-mix(in srgb, var(--accent) 30%, var(--ink));
-}
-
-.game-row:active .row-arrow,
-.game-row:focus-visible .row-arrow {
-  color: color-mix(in srgb, var(--accent) 45%, var(--ink));
-}
-
-.game-row:active .swatch,
-.game-row:focus-visible .swatch {
-  background: color-mix(in srgb, var(--accent) 65%, var(--ink));
-  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 80%, transparent);
-}
-
-.game-row:active .row-stamp,
-.game-row:focus-visible .row-stamp {
-  border-color: color-mix(in srgb, var(--accent) 72%, var(--ink));
-  background: color-mix(in srgb, var(--accent) 14%, var(--card));
-  box-shadow: 0 6px 18px -4px color-mix(in srgb, var(--shadow-ink) 82%, transparent);
-  transform: rotate(-3deg) scale(1.05);
-}
-
-.game-row:focus-visible .row-arrow {
-  transform: translateX(4px);
-}
-
-/* Support Footer */
-.sheet-footer {
-  border-top: 1px solid var(--rule);
-  padding: 14px 20px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 16px;
+@media (prefers-reduced-motion: reduce) {
+  .play, .dots button::before { transition: none; }
 }
 
 .bygab-link {
@@ -583,160 +456,4 @@ onUnmounted(() => {
   transition: opacity 120ms linear;
 }
 
-.bygab-link:active,
-.bygab-link:focus-visible {
-  color: var(--ink);
-}
-
-.bygab-link:focus-visible {
-  outline: 2px solid var(--coffee);
-  outline-offset: 4px;
-}
-
-.bygab-link:active .bygab-period,
-.bygab-link:focus-visible .bygab-period {
-  opacity: 1;
-}
-
-/* Desktop Grid & Structural Rules */
-@media (min-width: 720px) {
-  .sheet {
-    border-left: 1px solid var(--rule);
-    border-right: 1px solid var(--rule);
-  }
-
-  .masthead {
-    padding: 44px 36px 34px;
-  }
-
-  .catalog-head {
-    display: grid;
-    grid-template-columns: 80px 58px 1fr 44px;
-    align-items: center;
-    column-gap: 20px;
-    padding: 12px 36px;
-    border-bottom: 1px solid var(--rule);
-    font-family: var(--font-mono);
-    font-size: 0.68rem;
-    font-weight: 500;
-    letter-spacing: 0.1em;
-    color: var(--ink-muted);
-  }
-
-  .game-row {
-    grid-template-columns: 80px 58px 1fr 44px;
-    grid-template-areas: "num stamp title arrow";
-    align-items: center;
-    column-gap: 20px;
-    row-gap: 0;
-    padding: 23px 36px;
-  }
-
-  .row-stamp {
-    width: 58px;
-    height: 58px;
-    padding: 6px;
-    border-radius: 10px;
-  }
-
-  .row-arrow {
-    font-size: 1.5rem;
-  }
-
-  .sheet-footer {
-    padding: 16px 36px;
-  }
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .game-row:hover {
-    color: var(--ink);
-    border-bottom-color: color-mix(in srgb, var(--accent) 45%, var(--rule));
-  }
-
-  .game-row:hover .row-aurora {
-    opacity: 1;
-    transition: opacity 220ms var(--ease-deal);
-  }
-
-  .game-row:hover .row-aurora::before {
-    will-change: transform, opacity;
-    animation: row-aurora-drift-a 6.8s ease-in-out infinite alternate;
-  }
-
-  .game-row:hover .row-aurora::after {
-    will-change: transform, opacity;
-    animation: row-aurora-drift-b 8.6s ease-in-out infinite alternate;
-  }
-
-  .game-row:hover .row-num {
-    color: color-mix(in srgb, var(--accent) 30%, var(--ink));
-  }
-
-  .game-row:hover .row-arrow {
-    color: color-mix(in srgb, var(--accent) 45%, var(--ink));
-    transform: translateX(5px);
-  }
-
-  .game-row:hover .swatch {
-    background: color-mix(in srgb, var(--accent) 65%, var(--ink));
-    box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 80%, transparent);
-  }
-
-  .game-row:hover .row-stamp {
-    border-color: color-mix(in srgb, var(--accent) 72%, var(--ink));
-    background: color-mix(in srgb, var(--accent) 14%, var(--card));
-    box-shadow: 0 6px 18px -4px color-mix(in srgb, var(--shadow-ink) 82%, transparent);
-    transform: rotate(-3deg) scale(1.06);
-  }
-
-  .bygab-link:hover {
-    color: var(--ink);
-  }
-
-  .bygab-link:hover .bygab-period {
-    opacity: 1;
-  }
-}
-
-@media (hover: none) and (pointer: coarse) {
-  .row-aurora::before,
-  .row-aurora::after {
-    display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .game-list.is-returning .game-row,
-  .game-row.is-last-played .swatch,
-  .game-row:hover .row-aurora::before,
-  .game-row:hover .row-aurora::after,
-  .game-row:focus-visible .row-aurora::before,
-  .game-row:focus-visible .row-aurora::after {
-    animation: none;
-    will-change: auto;
-  }
-
-  .row-aurora {
-    transition: opacity 120ms linear;
-  }
-
-  .game-row,
-  .row-num,
-  .row-arrow,
-  .row-stamp,
-  .swatch,
-  .bygab-link,
-  .bygab-period {
-    transition: color 120ms linear, border-color 120ms linear, background-color 120ms linear, opacity 120ms linear;
-  }
-
-  .game-row:hover .row-arrow,
-  .game-row:focus-visible .row-arrow,
-  .game-row:hover .row-stamp,
-  .game-row:active .row-stamp,
-  .game-row:focus-visible .row-stamp {
-    transform: none;
-  }
-}
 </style>

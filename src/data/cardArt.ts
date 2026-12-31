@@ -9,6 +9,7 @@ import bawalSabihinArt from '../assets/cards/bawal-sabihin.svg'
 import noTouchingLipsArt from '../assets/cards/no-touching-lips.svg'
 import pinoyHenyoArt from '../assets/cards/pinoy-henyo.svg'
 import sabayPoseArt from '../assets/cards/sabay-pose.svg'
+import startsWithArt from '../assets/cards/starts-with.svg'
 import tumpaknersArt from '../assets/cards/tumpakners.svg'
 
 export type GameArtId =
@@ -18,6 +19,7 @@ export type GameArtId =
   | 'sabay-pose'
   | 'bawal-sabihin'
   | 'blind-karaoke'
+  | 'starts-with'
 
 export interface CardArtEntry {
   readonly id: GameArtId
@@ -62,5 +64,11 @@ export const CARD_ART: Record<GameArtId, CardArtEntry> = {
     number: '06',
     src: blindKaraokeArt,
     label: 'Blind Karaoke',
+  },
+  'starts-with': {
+    id: 'starts-with',
+    number: '07',
+    src: startsWithArt,
+    label: 'Starts With',
   },
 }
